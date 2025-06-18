@@ -102,12 +102,28 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setSession(null);
       setProfile(null);
 
-      // AsyncStorage에서 사용자 관련 데이터 삭제
-      await AsyncStorage.multiRemove([
-        'user_preferences',
-        'app_settings',
-        'cached_diaries'
-      ]);
+      // 플랫폼별 저장소 정리
+      try {
+        // 웹 환경인지 확인
+        if (typeof window !== 'undefined' && window.localStorage) {
+          // 웹 환경: localStorage 사용
+          localStorage.removeItem('user_preferences');
+          localStorage.removeItem('app_settings');
+          localStorage.removeItem('cached_diaries');
+          authLog('info', '웹 localStorage 정리 완료');
+        } else {
+          // 모바일 환경: AsyncStorage 사용
+          await AsyncStorage.multiRemove([
+            'user_preferences',
+            'app_settings',
+            'cached_diaries'
+          ]);
+          authLog('info', 'AsyncStorage 정리 완료');
+        }
+      } catch (storageError: any) {
+        authLog('warn', '저장소 정리 실패', storageError);
+        // 저장소 정리 실패는 로그아웃 자체를 실패시키지 않음
+      }
 
       authLog('info', '로그아웃 완료');
     } catch (error: any) {

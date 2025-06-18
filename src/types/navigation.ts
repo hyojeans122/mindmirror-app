@@ -1,13 +1,16 @@
 // MindMirror Mobile - React Navigation 타입 정의
 
 export type RootStackParamList = {
+  // 인증 관련
+  Auth: undefined;
+  
+  // 메인 앱
+  Main: undefined;
+};
+
+export type MainStackParamList = {
   // 메인 탭 네비게이션
   MainTabs: undefined;
-  
-  // 인증 관련
-  Login: undefined;
-  Signup: undefined;
-  ForgotPassword: undefined;
   
   // 일기 관련
   DiaryDetail: { diaryId: string };
@@ -19,15 +22,27 @@ export type RootStackParamList = {
   AppSettings: undefined;
   About: undefined;
   
+  // 개발자 도구
+  Debug: undefined;
+  
   // 기타
   Splash: undefined;
 };
 
+export type AuthStackParamList = {
+  Login: undefined;
+  Signup: undefined;
+  Loading: undefined;
+  Debug: undefined;
+  ForgotPassword: undefined;
+};
+
 export type TabParamList = {
   Home: undefined;
-  Analytics: undefined;
-  Calendar: undefined;
+  Diary: undefined;
+  Analysis: undefined;
   Settings: undefined;
+  Debug: undefined;
 };
 
 // 네비게이션 프롭 타입
@@ -35,11 +50,12 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 
 export type RootStackNavigationProp = StackNavigationProp<RootStackParamList>;
+export type MainStackNavigationProp = StackNavigationProp<MainStackParamList>;
 export type TabNavigationProp = BottomTabNavigationProp<TabParamList>;
 
 // 라우트 프롭 타입
 import { RouteProp } from '@react-navigation/native';
 
-export type DiaryDetailRouteProp = RouteProp<RootStackParamList, 'DiaryDetail'>;
-export type DiaryEditRouteProp = RouteProp<RootStackParamList, 'DiaryEdit'>;
-export type DiaryAnalysisRouteProp = RouteProp<RootStackParamList, 'DiaryAnalysis'>;
+export type DiaryDetailRouteProp = RouteProp<MainStackParamList, 'DiaryDetail'>;
+export type DiaryEditRouteProp = RouteProp<MainStackParamList, 'DiaryEdit'>;
+export type DiaryAnalysisRouteProp = RouteProp<MainStackParamList, 'DiaryAnalysis'>;

@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createDiary } from '../../services/diary';
-import { analyzeJournal } from '../../services/aiService';
+import { analyzeJournal, getAIServiceStatus, isAIAnalysisAvailable } from '../../services/aiService';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatKoreanDate, getTodayString } from '../../utils/dateUtils';
 
@@ -35,13 +35,13 @@ export default function DiaryWriteScreen({ navigation, route }) {
     }
   };
 
-  // 일기 저장 mutation
+  // 일기 저장 mutation - AI 분석 선택을 위해 onSuccess에서 바로 뒤로가기 하지 않음
   const saveDiaryMutation = useMutation({
     mutationFn: createDiary,
     onSuccess: () => {
       // 일기 목록 캐시 무효화
       queryClient.invalidateQueries({ queryKey: ['diaries'] });
-      safeGoBack();
+      // AI 분석 선택을 위해 여기서는 뒤로가기 하지 않음
     },
     onError: (error) => {
       Alert.alert('저장 실패', error.message);
@@ -70,17 +70,23 @@ export default function DiaryWriteScreen({ navigation, route }) {
 
       console.log('✅ 일기 저장 완료:', diary?.id);
 
+      // AI 분석 선택 다이얼로그 표시 (플랫폼별 메시지)
+      const platform = typeof window !== 'undefined' ? '웹' : '모바일';
+      const aiAvailable = isAIAnalysisAvailable();
+      
       Alert.alert(
-        '저장 완료',
-        'AI 분석을 진행하시겠습니까?',
+        '✅ 일기 저장 완료!',
+        aiAvailable 
+          ? `작성하신 일기를 AI가 분석하여 감정과 격려 메시지를 제공해드릴까요?\n\n📱 플랫폼: ${platform}`
+          : `일기가 저장되었습니다!\n\n⚠️ AI 분석 기능은 현재 ${platform}에서 제한적으로 작동합니다. 키워드 기반 기본 분석을 제공합니다.`,
         [
           {
-            text: '나중에',
-            onPress: () => navigation.goBack(),
+            text: '나중에 하기',
+            onPress: () => safeGoBack(),
             style: 'cancel',
           },
           {
-            text: 'AI 분석',
+            text: aiAvailable ? '🤖 AI 분석 시작' : '📊 기본 분석 시작',
             onPress: () => handleAIAnalysis(diary),
           },
         ]
@@ -94,20 +100,41 @@ export default function DiaryWriteScreen({ navigation, route }) {
   const handleAIAnalysis = async (diary) => {
     setIsAnalyzing(true);
     try {
+      console.log('🤖 AI 분석 시작:', { 
+        diaryId: diary?.id, 
+        contentLength: content.length,
+        aiStatus: getAIServiceStatus(),
+        isAvailable: isAIAnalysisAvailable()
+      });
+      
       const analysis = await analyzeJournal(content);
       
+      console.log('✅ AI 분석 완료:', analysis);
+      
+      const analysisType = isAIAnalysisAvailable() ? 'AI' : '키워드 기반';
+      
       Alert.alert(
-        'AI 분석 완료',
-        `감정: ${analysis.emotions.map(e => e.name).join(', ')}\n\n${analysis.encouragement}`,
+        `🎯 ${analysisType} 분석 완료!`,
+        `📊 감정 분석: ${analysis.emotions.map(e => e.name).join(', ')}\n\n💬 격려 메시지:\n${analysis.encouragement}${!isAIAnalysisAvailable() ? '\n\n💡 더 정확한 AI 분석을 위해서는 OpenAI API 키가 필요합니다.' : ''}`,
         [
           {
-            text: '확인',
-            onPress: () => navigation.goBack(),
+            text: '감사합니다! 😊',
+            onPress: () => safeGoBack(),
           },
         ]
       );
     } catch (error) {
-      Alert.alert('AI 분석 실패', error.message);
+      console.error('❌ AI 분석 실패:', error);
+      Alert.alert(
+        'AI 분석 실패', 
+        '분석 중 오류가 발생했습니다. 네트워크 연결을 확인해주세요.',
+        [
+          {
+            text: '확인',
+            onPress: () => safeGoBack(),
+          },
+        ]
+      );
     } finally {
       setIsAnalyzing(false);
     }

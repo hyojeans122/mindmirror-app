@@ -76,6 +76,7 @@ const validatePassword = (password: string): { isValid: boolean; message?: strin
 export const signUp = async ({ email, password, fullName }: SignUpData) => {
   try {
     const sanitizedEmail = email.toLowerCase().trim();
+    const sanitizedFullName = fullName?.trim();
     
     if (!validateEmail(sanitizedEmail)) {
       throw new Error("유효하지 않은 이메일 형식입니다.");
@@ -86,14 +87,14 @@ export const signUp = async ({ email, password, fullName }: SignUpData) => {
       throw new Error(passwordValidation.message);
     }
     
-    secureLog('info', '회원가입 시작', { email: sanitizedEmail });
+    secureLog('info', '회원가입 시작', { email: sanitizedEmail, fullName: sanitizedFullName });
     
     const { data, error } = await supabase.auth.signUp({
       email: sanitizedEmail,
       password,
       options: {
         data: {
-          full_name: fullName?.trim(),
+          full_name: sanitizedFullName,
         },
       },
     });
@@ -101,6 +102,31 @@ export const signUp = async ({ email, password, fullName }: SignUpData) => {
     if (error) {
       secureLog('error', '회원가입 실패', { error: error.message });
       throw error;
+    }
+
+    // 사용자가 생성되었고 fullName이 있는 경우, profiles 테이블에 직접 저장
+    if (data.user && sanitizedFullName) {
+      try {
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .upsert({
+            id: data.user.id,
+            full_name: sanitizedFullName,
+            email: sanitizedEmail,
+            updated_at: new Date().toISOString(),
+          }, {
+            onConflict: 'id'
+          });
+
+        if (profileError) {
+          secureLog('warn', 'Profile 저장 실패', { error: profileError.message });
+          // 프로필 저장 실패는 회원가입 자체를 실패시키지 않음
+        } else {
+          secureLog('info', 'Profile 저장 성공', { userId: data.user.id });
+        }
+      } catch (profileError: any) {
+        secureLog('warn', 'Profile 저장 예외', { error: profileError.message });
+      }
     }
 
     secureLog('info', '회원가입 성공', { userId: data.user?.id });
@@ -144,22 +170,13 @@ export const signIn = async ({ email, password }: SignInData) => {
   }
 };
 
-// OAuth 로그인 (Google, Apple 등)
+// OAuth 로그인 (Google, Apple 등) - 임시로 단순화
 export const signInWithOAuth = async (provider: 'google' | 'apple') => {
   try {
     secureLog('info', `${provider} 로그인 시작`);
     
-    // Expo AuthSession을 사용한 OAuth 설정
-    const redirectUri = AuthSession.makeRedirectUri({
-      useProxy: true,
-    });
-
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider,
-      options: {
-        redirectTo: redirectUri,
-        skipBrowserRedirect: true,
-      },
     });
 
     if (error) {
@@ -167,28 +184,9 @@ export const signInWithOAuth = async (provider: 'google' | 'apple') => {
       throw error;
     }
 
-    if (data.url) {
-      // 웹 브라우저에서 OAuth 플로우 시작
-      const result = await WebBrowser.openAuthSessionAsync(
-        data.url,
-        redirectUri
-      );
-
-      if (result.type === 'success') {
-        const { url } = result;
-        // URL에서 토큰 추출 및 세션 설정
-        const { data: sessionData, error: sessionError } = await supabase.auth.getSessionFromUrl(url);
-        
-        if (sessionError) {
-          throw sessionError;
-        }
-
-        secureLog('info', `${provider} 로그인 성공`, { userId: sessionData.user?.id });
-        return { user: sessionData.user, session: sessionData.session };
-      }
-    }
-
-    throw new Error('OAuth 인증이 취소되었습니다.');
+    // 모바일에서는 간단한 구현
+    secureLog('info', `${provider} 로그인 - URL 생성됨`);
+    return { url: data.url };
   } catch (error: any) {
     secureLog('error', `${provider} 로그인 예외`, { error: error.message });
     throw {
@@ -210,9 +208,26 @@ export const signOut = async () => {
       throw error;
     }
     
-    // AsyncStorage에서 추가 정보 삭제
-    await AsyncStorage.removeItem('user_preferences');
-    await AsyncStorage.removeItem('app_settings');
+    // 플랫폼별 저장소 정리
+    try {
+      // 웹 환경인지 확인
+      if (typeof window !== 'undefined' && window.localStorage) {
+        // 웹 환경: localStorage 사용
+        localStorage.removeItem('user_preferences');
+        localStorage.removeItem('app_settings');
+        localStorage.removeItem('cached_diaries');
+        secureLog('info', '웹 localStorage 정리 완료');
+      } else {
+        // 모바일 환경: AsyncStorage 사용
+        await AsyncStorage.removeItem('user_preferences');
+        await AsyncStorage.removeItem('app_settings');
+        await AsyncStorage.removeItem('cached_diaries');
+        secureLog('info', 'AsyncStorage 정리 완료');
+      }
+    } catch (storageError: any) {
+      secureLog('warn', '저장소 정리 실패', { error: storageError.message });
+      // 저장소 정리 실패는 로그아웃 자체를 실패시키지 않음
+    }
     
     secureLog('info', '로그아웃 성공');
   } catch (error: any) {
@@ -350,6 +365,60 @@ export const onAuthStateChange = (callback: (event: string, session: any) => voi
     secureLog('info', '인증 상태 변경', { event, userId: session?.user?.id });
     callback(event, session);
   });
+};
+
+// 인증 메일 재발송
+export const resendConfirmationEmail = async (email: string) => {
+  try {
+    const sanitizedEmail = email.toLowerCase().trim();
+    
+    if (!validateEmail(sanitizedEmail)) {
+      throw new Error("유효하지 않은 이메일 형식입니다.");
+    }
+    
+    secureLog('info', '인증 메일 재발송 시작', { email: sanitizedEmail });
+    
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: sanitizedEmail,
+    });
+
+    if (error) {
+      secureLog('error', '인증 메일 재발송 실패', { error: error.message });
+      throw error;
+    }
+    
+    secureLog('info', '인증 메일 재발송 완료');
+  } catch (error: any) {
+    throw {
+      message: error.message || "인증 메일 재발송 중 오류가 발생했습니다.",
+      status: error.status,
+    } as AuthError;
+  }
+};
+
+// Supabase 연결 상태 테스트
+export const testSupabaseConnection = async () => {
+  try {
+    secureLog('info', 'Supabase 연결 테스트 시작');
+    
+    // 간단한 쿼리로 연결 테스트
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('count')
+      .limit(1);
+    
+    if (error) {
+      secureLog('error', 'Supabase 연결 실패', { error: error.message });
+      throw error;
+    }
+    
+    secureLog('info', 'Supabase 연결 성공');
+    return true;
+  } catch (error: any) {
+    secureLog('error', 'Supabase 연결 테스트 실패', { error: error.message });
+    return false;
+  }
 };
 
 // 이메일 확인 여부 체크

@@ -1,5 +1,8 @@
 // MindMirror Mobile - 공통 타입 정의
 
+// 네비게이션 타입 export
+export * from './navigation';
+
 // 일기 관련 타입
 export interface DiaryEntry {
   id: string;

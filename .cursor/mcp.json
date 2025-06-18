@@ -8,15 +8,10 @@
                 "task-master-ai"
             ],
             "env": {
-                "ANTHROPIC_API_KEY": "ANTHROPIC_API_KEY_HERE",
-                "PERPLEXITY_API_KEY": "PERPLEXITY_API_KEY_HERE",
-                "OPENAI_API_KEY": "OPENAI_API_KEY_HERE",
-                "GOOGLE_API_KEY": "GOOGLE_API_KEY_HERE",
-                "XAI_API_KEY": "XAI_API_KEY_HERE",
-                "OPENROUTER_API_KEY": "OPENROUTER_API_KEY_HERE",
-                "MISTRAL_API_KEY": "MISTRAL_API_KEY_HERE",
-                "AZURE_OPENAI_API_KEY": "AZURE_OPENAI_API_KEY_HERE",
-                "OLLAMA_API_KEY": "OLLAMA_API_KEY_HERE"
+                "ANTHROPIC_API_KEY": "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",
+        
+                "OPENAI_API_KEY": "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"
+
             }
         }
     }

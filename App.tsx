@@ -68,6 +68,16 @@ function MainTabs() {
         }}
       />
       <Tab.Screen 
+        name="Diary" 
+        component={DiaryWriteScreen}
+        options={{
+          tabBarLabel: '일기',
+          tabBarIcon: ({ color, size }) => (
+            <></>
+          ),
+        }}
+      />
+      <Tab.Screen 
         name="Analytics" 
         component={AnalyticsScreen}
         options={{

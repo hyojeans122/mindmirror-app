@@ -5,12 +5,24 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Alert,
 } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
+import { Alert } from '../../utils/alert';
+import { useNavigation } from '@react-navigation/native';
 
 export default function SettingsScreen() {
   const { user, profile, signOut } = useAuth();
+  const navigation = useNavigation();
+
+  const navigateToDebug = () => {
+    try {
+      // 같은 탭 레벨에서 Debug 탭으로 이동
+      navigation.navigate('Debug');
+    } catch (error) {
+      console.error('네비게이션 오류:', error);
+      Alert.alert('오류', '디버그 화면으로 이동 중 오류가 발생했습니다.');
+    }
+  };
 
   const handleSignOut = () => {
     Alert.alert(
@@ -143,6 +155,28 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
 
+        {/* 개발자 메뉴 (개발 환경에서만 표시) */}
+        {__DEV__ && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>개발자 메뉴</Text>
+            
+            <TouchableOpacity 
+              style={[styles.settingItem, styles.debugItem]}
+              onPress={() => {
+                // 디버그 기능을 바로 여기서 실행
+                console.log('=== 디버그 정보 ===');
+                console.log('플랫폼:', typeof window !== 'undefined' ? 'Web' : 'Mobile');
+                console.log('사용자:', user?.email);
+                console.log('OpenAI Key:', process.env.EXPO_PUBLIC_OPENAI_API_KEY ? '설정됨' : '없음');
+                Alert.alert('디버그 정보', `사용자: ${user?.email}\n플랫폼: ${typeof window !== 'undefined' ? 'Web' : 'Mobile'}\nOpenAI: ${process.env.EXPO_PUBLIC_OPENAI_API_KEY ? '설정됨' : '없음'}`);
+              }}
+            >
+              <Text style={[styles.settingLabel, styles.debugLabel]}>🔍 디버그 모드</Text>
+              <Text style={styles.settingValue}>→</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* 로그아웃 버튼 */}
         <View style={styles.section}>
           <TouchableOpacity 
@@ -270,5 +304,12 @@ const styles = StyleSheet.create({
     color: '#999',
     textAlign: 'center',
     lineHeight: 18,
+  },
+  debugItem: {
+    backgroundColor: '#FFF3CD',
+  },
+  debugLabel: {
+    color: '#856404',
+    fontWeight: '600',
   },
 });

@@ -11,13 +11,18 @@ import {
   Platform,
 } from 'react-native';
 import { signIn, signInWithOAuth } from '../../services/auth';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-export default function LoginScreen({ navigation }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
+interface Props {
+  navigation: NativeStackNavigationProp<any>;
+}
 
-  const handleEmailLogin = async () => {
+export default function LoginScreen({ navigation }: Props) {
+  const [email, setEmail] = useState<string>('');
+  const [password, setPassword] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
+
+  const handleEmailLogin = async (): Promise<void> => {
     if (!email || !password) {
       Alert.alert('오류', '이메일과 비밀번호를 입력해주세요.');
       return;
@@ -25,20 +30,30 @@ export default function LoginScreen({ navigation }) {
 
     setLoading(true);
     try {
-      await signIn({ email, password });
+      console.log('🔧 로그인 시도:', { email }); // 디버깅용 로그
+      
+      const result = await signIn({ email, password });
+      console.log('✅ 로그인 성공:', result); // 디버깅용 로그
+      
       // 로그인 성공 시 자동으로 메인 화면으로 이동 (AuthContext에서 처리)
-    } catch (error) {
+      // 임시로 알림만 표시
+      Alert.alert('로그인 성공', '환영합니다!');
+    } catch (error: any) {
+      console.error('❌ 로그인 실패:', error); // 디버깅용 로그
       Alert.alert('로그인 실패', error.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleLogin = async (): Promise<void> => {
     setLoading(true);
     try {
-      await signInWithOAuth('google');
-    } catch (error) {
+      const result = await signInWithOAuth('google');
+      console.log('✅ Google 로그인 성공:', result);
+      Alert.alert('Google 로그인 성공', '환영합니다!');
+    } catch (error: any) {
+      console.error('❌ Google 로그인 실패:', error);
       Alert.alert('Google 로그인 실패', error.message);
     } finally {
       setLoading(false);
@@ -181,6 +196,21 @@ const styles = StyleSheet.create({
   linkText: {
     fontSize: 14,
     color: '#007AFF',
+    fontWeight: '600',
+  },
+  debugSection: {
+    marginTop: 20,
+    alignItems: 'center',
+  },
+  debugButton: {
+    backgroundColor: '#FF9500',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 15,
+  },
+  debugButtonText: {
+    color: 'white',
+    fontSize: 14,
     fontWeight: '600',
   },
 });

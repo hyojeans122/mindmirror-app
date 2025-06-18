@@ -11,15 +11,20 @@ import {
   Platform,
 } from 'react-native';
 import { signUp } from '../../services/auth';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-export default function SignupScreen({ navigation }) {
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [loading, setLoading] = useState(false);
+interface Props {
+  navigation: NativeStackNavigationProp<any>;
+}
 
-  const handleSignup = async () => {
+export default function SignupScreen({ navigation }: Props) {
+  const [fullName, setFullName] = useState<string>('');
+  const [email, setEmail] = useState<string>('');
+  const [password, setPassword] = useState<string>('');
+  const [confirmPassword, setConfirmPassword] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
+
+  const handleSignup = async (): Promise<void> => {
     if (!fullName || !email || !password || !confirmPassword) {
       Alert.alert('오류', '모든 필드를 입력해주세요.');
       return;
@@ -37,11 +42,15 @@ export default function SignupScreen({ navigation }) {
 
     setLoading(true);
     try {
-      await signUp({
+      console.log('🔧 회원가입 시도:', { email, fullName }); // 디버깅용 로그
+      
+      const result = await signUp({
         email,
         password,
         fullName,
       });
+      
+      console.log('✅ 회원가입 성공:', result); // 디버깅용 로그
       
       Alert.alert(
         '회원가입 완료',
@@ -53,7 +62,8 @@ export default function SignupScreen({ navigation }) {
           },
         ]
       );
-    } catch (error) {
+    } catch (error: any) {
+      console.error('❌ 회원가입 실패:', error); // 디버깅용 로그
       Alert.alert('회원가입 실패', error.message);
     } finally {
       setLoading(false);
