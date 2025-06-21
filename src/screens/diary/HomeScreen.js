@@ -23,7 +23,7 @@ export default function HomeScreen({ navigation }) {
     isLoading,
     error,
     refetch,
-  } = useQuery({
+  } = useQuery({  
     queryKey: ['diaries', user?.id],
     queryFn: () => getDiaries(20, 0),
     enabled: !!user,
