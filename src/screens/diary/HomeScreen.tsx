@@ -8,26 +8,29 @@ import {
   RefreshControl,
   Alert,
 } from 'react-native';
-import { useQuery } from '@tanstack/react-query';
-import { getDiaries } from '../../services/diary';
+import { useDiaries } from '../../hooks/useDiary';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatKoreanDate, getRelativeDate, getTodayString } from '../../utils/dateUtils';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { HomeStackParamList } from '../../types/navigation';
 
-export default function HomeScreen({ navigation }) {
+type HomeScreenNavigationProp = StackNavigationProp<HomeStackParamList, 'HomeMain'>;
+
+interface Props {
+  navigation: HomeScreenNavigationProp;
+}
+
+export default function HomeScreen({ navigation }: Props) {
   const { user, profile } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
 
-  // 일기 목록 조회
+  // 새로운 커스텀 훅 사용 - 자동 캐시 관리
   const {
     data: diaries = [],
     isLoading,
     error,
     refetch,
-  } = useQuery({  
-    queryKey: ['diaries', user?.id],
-    queryFn: () => getDiaries(20, 0),
-    enabled: !!user,
-  });
+  } = useDiaries();
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -74,7 +77,14 @@ export default function HomeScreen({ navigation }) {
           {todayDiaries.length > 0 ? (
             <View style={styles.todayDiariesContainer}>
               {todayDiaries.map((diary, index) => (
-                <View key={diary.id} style={styles.todayDiaryCard}>
+                <TouchableOpacity 
+                  key={diary.id} 
+                                  style={styles.todayDiaryCard}
+                onPress={() => {
+                  // 이제 같은 홈 스택 내에서 DiaryDetail로 이동
+                  navigation.navigate('DiaryDetail', { diary });
+                }}
+                >
                   <Text style={styles.todayDiaryTitle}>{diary.title}</Text>
                   <Text style={styles.todayDiaryPreview} numberOfLines={2}>
                     {diary.content}
@@ -82,7 +92,7 @@ export default function HomeScreen({ navigation }) {
                   {diary.is_analyzed && (
                     <Text style={styles.analyzedBadge}>AI 분석 완료 ✨</Text>
                   )}
-                </View>
+                </TouchableOpacity>
               ))}
             </View>
           ) : (
@@ -115,8 +125,8 @@ export default function HomeScreen({ navigation }) {
                   key={diary.id}
                   style={styles.diaryCard}
                   onPress={() => {
-                    // TODO: 일기 상세 화면으로 이동
-                    Alert.alert('일기 상세', `"${diary.title}" 상세 화면 (구현 예정)`);
+                    // 이제 같은 홈 스택 내에서 DiaryDetail로 이동
+                    navigation.navigate('DiaryDetail', { diary });
                   }}
                 >
                   <View style={styles.diaryHeader}>

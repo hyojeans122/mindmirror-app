@@ -348,8 +348,16 @@ const convertToAIAnalysisResult = (openaiResult: OpenAIResponse): AIAnalysisResu
 
 /**
  * 메인 분석 함수 - 일기 텍스트를 분석하여 AI 결과 반환
+ * @param text 분석할 일기 텍스트
+ * @param diaryId 일기 ID (분석 결과 저장용, 선택적)
+ * @param userId 사용자 ID (분석 결과 저장용, 선택적)
+ * @returns AI 분석 결과
  */
-export const analyzeJournal = async (text: string): Promise<AIAnalysisResult> => {
+export const analyzeJournal = async (
+  text: string, 
+  diaryId?: string, 
+  userId?: string
+): Promise<AIAnalysisResult> => {
   try {
     if (!text || text.trim().length === 0) {
       throw new Error('분석할 텍스트가 없습니다.');
@@ -364,11 +372,54 @@ export const analyzeJournal = async (text: string): Promise<AIAnalysisResult> =>
     if (!validateAnalysisResult(openaiResult)) {
       aiLog('warn', 'AI 응답 유효성 검증 실패, 기본 결과 사용');
       const defaultResult = getDefaultAnalysisResult(text);
-      return convertToAIAnalysisResult(defaultResult);
+      const analysisResult = convertToAIAnalysisResult(defaultResult);
+      
+      // 데이터베이스에 저장 (diaryId와 userId가 있는 경우)
+      if (diaryId && userId) {
+        try {
+          const { saveAIAnalysis } = await import('./aiAnalysisService');
+          await saveAIAnalysis(diaryId, analysisResult, userId);
+          
+          // 일기의 is_analyzed 필드를 true로 업데이트
+          const { supabase } = await import('./supabase');
+          await supabase
+            .from('diaries')
+            .update({ is_analyzed: true })
+            .eq('id', diaryId);
+          
+          aiLog('info', '기본 분석 결과 저장 완료');
+        } catch (saveError) {
+          aiLog('warn', '분석 결과 저장 실패, 분석 결과는 반환', saveError);
+          // 저장 실패해도 분석 결과는 반환
+        }
+      }
+      
+      return analysisResult;
     }
     
     const analysisResult = convertToAIAnalysisResult(openaiResult);
     aiLog('info', '일기 분석 완료 (AI)');
+    
+    // 데이터베이스에 저장 (diaryId와 userId가 있는 경우)
+    if (diaryId && userId) {
+      try {
+        const { saveAIAnalysis } = await import('./aiAnalysisService');
+        await saveAIAnalysis(diaryId, analysisResult, userId);
+        
+        // 일기의 is_analyzed 필드를 true로 업데이트
+        const { supabase } = await import('./supabase');
+        await supabase
+          .from('diaries')
+          .update({ is_analyzed: true })
+          .eq('id', diaryId);
+        
+        aiLog('info', 'AI 분석 결과 저장 완료');
+      } catch (saveError) {
+        aiLog('warn', '분석 결과 저장 실패, 분석 결과는 반환', saveError);
+        // 저장 실패해도 분석 결과는 반환
+      }
+    }
+    
     return analysisResult;
     
   } catch (error: any) {
@@ -377,6 +428,27 @@ export const analyzeJournal = async (text: string): Promise<AIAnalysisResult> =>
     // OpenAI 실패 시 기본 분석 결과 제공
     const defaultResult = getDefaultAnalysisResult(text);
     const analysisResult = convertToAIAnalysisResult(defaultResult);
+    
+    // 데이터베이스에 저장 (diaryId와 userId가 있는 경우)
+    if (diaryId && userId) {
+      try {
+        const { saveAIAnalysis } = await import('./aiAnalysisService');
+        await saveAIAnalysis(diaryId, analysisResult, userId);
+        
+        // 일기의 is_analyzed 필드를 true로 업데이트
+        const { supabase } = await import('./supabase');
+        await supabase
+          .from('diaries')
+          .update({ is_analyzed: true })
+          .eq('id', diaryId);
+        
+        aiLog('info', '기본 분석 결과 저장 완료');
+      } catch (saveError) {
+        aiLog('warn', '분석 결과 저장 실패, 분석 결과는 반환', saveError);
+        // 저장 실패해도 분석 결과는 반환
+      }
+    }
+    
     aiLog('info', '일기 분석 완료 (기본)');
     return analysisResult;
   }

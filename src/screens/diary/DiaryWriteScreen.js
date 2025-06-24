@@ -10,44 +10,27 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { createDiary } from '../../services/diary';
+import { useCreateDiary } from '../../hooks/useDiary';
 import { analyzeJournal, getAIServiceStatus, isAIAnalysisAvailable } from '../../services/aiService';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatKoreanDate, getTodayString } from '../../utils/dateUtils';
 
 export default function DiaryWriteScreen({ navigation, route }) {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
+  const createDiaryMutation = useCreateDiary();
   const date = route.params?.date || getTodayString();
   
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-  // 안전한 뒤로가기 함수
-  const safeGoBack = () => {
-    if (navigation.canGoBack()) {
-      navigation.goBack();
-    } else {
-      // 뒤로 갈 화면이 없으면 홈으로 이동
-      navigation.navigate('MainTabs', { screen: 'Home' });
-    }
+  // 일기 작성 완료 후 홈으로 이동
+  const navigateToHome = () => {
+    navigation.navigate('HomeMain');
   };
 
-  // 일기 저장 mutation - AI 분석 선택을 위해 onSuccess에서 바로 뒤로가기 하지 않음
-  const saveDiaryMutation = useMutation({
-    mutationFn: createDiary,
-    onSuccess: () => {
-      // 일기 목록 캐시 무효화
-      queryClient.invalidateQueries({ queryKey: ['diaries'] });
-      // AI 분석 선택을 위해 여기서는 뒤로가기 하지 않음
-    },
-    onError: (error) => {
-      Alert.alert('저장 실패', error.message);
-    },
-    retry: false, // 재시도 방지
-  });
+  // 일기 저장 - 새로운 커스텀 훅 사용
+  const saveDiaryMutation = useCreateDiary();
 
   const handleSave = async () => {
     if (!title.trim() || !content.trim()) {
@@ -82,7 +65,7 @@ export default function DiaryWriteScreen({ navigation, route }) {
         [
           {
             text: '나중에 하기',
-            onPress: () => safeGoBack(),
+            onPress: () => navigateToHome(),
             style: 'cancel',
           },
           {
@@ -111,18 +94,12 @@ export default function DiaryWriteScreen({ navigation, route }) {
       
       console.log('✅ AI 분석 완료:', analysis);
       
-      const analysisType = isAIAnalysisAvailable() ? 'AI' : '키워드 기반';
-      
-      Alert.alert(
-        `🎯 ${analysisType} 분석 완료!`,
-        `📊 감정 분석: ${analysis.emotions.map(e => e.name).join(', ')}\n\n💬 격려 메시지:\n${analysis.encouragement}${!isAIAnalysisAvailable() ? '\n\n💡 더 정확한 AI 분석을 위해서는 OpenAI API 키가 필요합니다.' : ''}`,
-        [
-          {
-            text: '감사합니다! 😊',
-            onPress: () => safeGoBack(),
-          },
-        ]
-      );
+      // 분석 결과 전용 화면으로 이동 (팝업 대신)
+      navigation.navigate('AIAnalysisResult', {
+        analysisResult: analysis,
+        diaryTitle: title.trim(),
+        diaryId: diary?.id,
+      });
     } catch (error) {
       console.error('❌ AI 분석 실패:', error);
       Alert.alert(
@@ -131,7 +108,7 @@ export default function DiaryWriteScreen({ navigation, route }) {
         [
           {
             text: '확인',
-            onPress: () => safeGoBack(),
+            onPress: () => navigateToHome(),
           },
         ]
       );

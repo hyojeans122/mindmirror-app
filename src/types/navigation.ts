@@ -1,61 +1,122 @@
-// MindMirror Mobile - React Navigation 타입 정의
+// MindMirror - Navigation Types
+import { NavigatorScreenParams } from '@react-navigation/native';
 
+// Diary 타입 정의
+export interface Diary {
+  id: string;
+  title: string;
+  content: string;
+  entry_date: string;
+  mood_score?: number;
+  emotions?: any;
+  ai_analysis?: any;
+  is_analyzed?: boolean;
+  created_at: string;
+  updated_at: string;
+  user_id: string;
+}
+
+// Root Stack Navigator Types
 export type RootStackParamList = {
-  // 인증 관련
-  Auth: undefined;
-  
-  // 메인 앱
-  Main: undefined;
+  Auth: NavigatorScreenParams<AuthStackParamList>;
+  Main: NavigatorScreenParams<TabParamList>;
 };
 
-export type MainStackParamList = {
-  // 메인 탭 네비게이션
-  MainTabs: undefined;
-  
-  // 일기 관련
-  DiaryDetail: { diaryId: string };
-  DiaryEdit: { diaryId?: string; date?: string };
-  DiaryAnalysis: { diaryId: string };
-  
-  // 설정 관련
-  Profile: undefined;
-  AppSettings: undefined;
-  About: undefined;
-  
-  // 개발자 도구
-  Debug: undefined;
-  
-  // 기타
-  Splash: undefined;
-};
-
+// Auth Stack Navigator Types
 export type AuthStackParamList = {
   Login: undefined;
   Signup: undefined;
-  Loading: undefined;
   Debug: undefined;
-  ForgotPassword: undefined;
 };
 
+// Tab Navigator Types
 export type TabParamList = {
-  Home: undefined;
-  Diary: undefined;
-  Analysis: undefined;
-  Settings: undefined;
+  Home: NavigatorScreenParams<HomeStackParamList>;
+  Diary: NavigatorScreenParams<DiaryStackParamList>;
+  Analysis: NavigatorScreenParams<AnalysisStackParamList>;
+  Settings: NavigatorScreenParams<SettingsStackParamList>;
   Debug: undefined;
 };
 
-// 네비게이션 프롭 타입
-import { StackNavigationProp } from '@react-navigation/stack';
-import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+// Individual Stack Types
+export type HomeStackParamList = {
+  HomeMain: undefined;
+  DiaryWrite: {
+    date?: string;
+    diaryId?: string;
+  };
+  DiaryDetail: {
+    diary: Diary;
+  };
+  AIAnalysisResult: {
+    analysisResult: {
+      emotions: Array<{
+        name: string;
+        description: string;
+      }>;
+      summary: string;
+      reflection: string;
+      reflectionQuestions?: string[];
+      encouragement: string;
+      mood_score?: number;
+    };
+    diaryTitle: string;
+    diaryId?: string;
+  };
+};
 
-export type RootStackNavigationProp = StackNavigationProp<RootStackParamList>;
-export type MainStackNavigationProp = StackNavigationProp<MainStackParamList>;
-export type TabNavigationProp = BottomTabNavigationProp<TabParamList>;
+export type DiaryStackParamList = {
+  DiaryMain: undefined;
+  DiaryDetail: {
+    diary: Diary;
+  };
+  AIAnalysisResult: {
+    analysisResult: {
+      emotions: Array<{
+        name: string;
+        description: string;
+      }>;
+      summary: string;
+      reflection: string;
+      reflectionQuestions?: string[];
+      encouragement: string;
+      mood_score?: number;
+    };
+    diaryTitle: string;
+    diaryId?: string;
+  };
+};
 
-// 라우트 프롭 타입
-import { RouteProp } from '@react-navigation/native';
+export type AnalysisStackParamList = {
+  AnalysisMain: undefined;
+  DiaryDetail: {
+    diary: Diary;
+  };
+  AIAnalysisResult: {
+    analysisResult: {
+      emotions: Array<{
+        name: string;
+        description: string;
+      }>;
+      summary: string;
+      reflection: string;
+      reflectionQuestions?: string[];
+      encouragement: string;
+      mood_score?: number;
+    };
+    diaryTitle: string;
+    diaryId?: string;
+  };
+};
 
-export type DiaryDetailRouteProp = RouteProp<MainStackParamList, 'DiaryDetail'>;
-export type DiaryEditRouteProp = RouteProp<MainStackParamList, 'DiaryEdit'>;
-export type DiaryAnalysisRouteProp = RouteProp<MainStackParamList, 'DiaryAnalysis'>;
+export type SettingsStackParamList = {
+  SettingsMain: undefined;
+};
+
+// Screen Props Types
+export type ScreenProps<T extends keyof any> = {
+  navigation: any;
+  route: {
+    params: T;
+  };
+};
