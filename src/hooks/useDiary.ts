@@ -1,7 +1,7 @@
 // MindMirror - 일기 관리 커스텀 훅
 // React Query를 활용한 일기 CRUD 작업
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 import { 
   getDiaries, 
   getDiary, 
@@ -19,6 +19,42 @@ export const useDiaries = (filters?: any) => {
     queryKey: ['diaries', user?.id, filters],
     queryFn: () => getDiaries(filters),
     enabled: !!user,
+    staleTime: 1000 * 60 * 5, // 5분
+    cacheTime: 1000 * 60 * 30, // 30분
+    retry: 2,
+  });
+};
+
+// 무한 스크롤 일기 목록 조회 훅
+export const useInfiniteDiaries = (pageSize: number = 20) => {
+  const { user } = useAuth();
+  
+  return useInfiniteQuery({
+    queryKey: ['diaries', 'infinite', user?.id],
+    queryFn: ({ pageParam = 0 }) => {
+      console.log('📊 getDiaries 호출:', { pageSize, pageParam });
+      return getDiaries(pageSize, pageParam);
+    },
+    enabled: !!user,
+    getNextPageParam: (lastPage, allPages, lastPageParam = 0) => {
+      console.log('📊 getNextPageParam:', {
+        lastPageLength: lastPage.length,
+        pageSize,
+        lastPageParam,
+        allPagesLength: allPages.length,
+        totalItems: allPages.reduce((sum, page) => sum + page.length, 0),
+        hasMore: lastPage.length >= pageSize
+      });
+      
+      // 마지막 페이지의 아이템 수가 pageSize보다 작으면 더 이상 페이지가 없음
+      if (lastPage.length < pageSize) {
+        return undefined;
+      }
+      
+      // 다음 페이지 파라미터 계산 (현재까지 로드된 총 아이템 수)
+      const nextPageParam = allPages.reduce((sum, page) => sum + page.length, 0);
+      return nextPageParam;
+    },
     staleTime: 1000 * 60 * 5, // 5분
     cacheTime: 1000 * 60 * 30, // 30분
     retry: 2,

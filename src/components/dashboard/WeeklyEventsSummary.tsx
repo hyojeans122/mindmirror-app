@@ -54,9 +54,12 @@ const WeeklyEventsSummary: React.FC<WeeklyEventsSummaryProps> = ({
       const targetDate = new Date();
       targetDate.setDate(today.getDate() - (selectedWeekOffset * 7));
       
-      // 해당 주의 시작일과 끝일 계산 (일요일 시작)
+      // 해당 주의 시작일과 끝일 계산 (월요일 시작)
       const startOfTargetWeek = new Date(targetDate);
-      startOfTargetWeek.setDate(targetDate.getDate() - targetDate.getDay());
+      const dayOfWeek = startOfTargetWeek.getDay();
+      const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      startOfTargetWeek.setDate(startOfTargetWeek.getDate() + mondayOffset);
+      
       const endOfTargetWeek = new Date(startOfTargetWeek);
       endOfTargetWeek.setDate(startOfTargetWeek.getDate() + 6);
       

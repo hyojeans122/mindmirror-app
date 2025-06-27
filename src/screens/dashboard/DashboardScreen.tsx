@@ -20,7 +20,7 @@ import {
   type EmotionDistributionData,
   type MoodTrendAnalysis,
 } from '../../services/emotionAnalytics';
-import WeeklyEventsSummary from '../../components/dashboard/WeeklyEventsSummary.debug';
+import WeeklyEventsSummary from '../../components/dashboard/WeeklyEventsSummary';
 
 // 날짜 유틸리티 함수
 const subDays = (date: Date, days: number): Date => {
@@ -154,7 +154,7 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity 
             style={styles.retryButton}
-            onPress={loadEmotionData}
+            onPress={() => loadEmotionData()}
           >
             <Text style={styles.retryButtonText}>다시 시도</Text>
           </TouchableOpacity>
