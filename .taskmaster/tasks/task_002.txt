@@ -1,0 +1,70 @@
+# Task ID: 2
+# Title: Fix iOS Data Transmission Issue
+# Status: pending
+# Dependencies: None
+# Priority: high
+# Description: Resolve the critical issue where signup data fails to be transmitted to Supabase on iOS devices due to connection problems.
+# Details:
+Investigate and fix the Supabase connection issues on iOS:
+
+1. Check network policies specific to iOS
+2. Verify Supabase URL accessibility
+3. Implement platform-specific connection handling
+
+```typescript
+// In supabaseClient.ts
+import { Platform } from 'react-native';
+
+const initializeSupabase = () => {
+  // Platform-specific configuration
+  const options = Platform.OS === 'ios' ? {
+    // iOS-specific network settings
+    fetch: customFetchForIOS,
+  } : {};
+  
+  return createClient(SUPABASE_URL, SUPABASE_KEY, options);
+};
+
+// Custom fetch implementation for iOS if needed
+const customFetchForIOS = async (url, options) => {
+  // Add any iOS-specific headers or configurations
+  return fetch(url, {
+    ...options,
+    // Additional iOS-specific settings
+  });
+};
+```
+
+Implement connection testing in DebugScreen to diagnose issues.
+
+# Test Strategy:
+1. Create a network connectivity test in DebugScreen
+2. Test on multiple iOS devices with different iOS versions
+3. Monitor network requests using a proxy tool like Charles
+4. Verify authentication token handling across app restarts
+
+# Subtasks:
+## 1. Implement iOS Network Diagnostics [pending]
+### Dependencies: None
+### Description: Create a diagnostic utility to identify network connectivity issues specific to iOS devices when connecting to Supabase.
+### Details:
+Create a NetworkDiagnostics class that checks iOS-specific network policies and connectivity. Implement methods to test connection status, latency, and identify potential firewall or security restrictions. Add logging to capture detailed error information when connections fail.
+
+## 2. Develop Supabase URL Accessibility Tester [pending]
+### Dependencies: None
+### Description: Create a utility to verify Supabase endpoint accessibility from iOS devices and identify any URL-specific connection issues.
+### Details:
+Implement a SupabaseConnectionTester that attempts to connect to the Supabase URL with various configurations. Add timeout handling, retry logic, and detailed error reporting. Test different connection parameters to identify optimal settings for iOS devices.
+
+## 3. Implement iOS-Specific Supabase Client Configuration [pending]
+### Dependencies: None
+### Description: Enhance the Supabase client initialization with iOS-specific settings to resolve connection issues.
+### Details:
+Modify the supabaseClient.ts file to include iOS-specific network settings. Implement the customFetchForIOS function with appropriate headers, timeout values, and connection parameters based on findings from the previous diagnostics. Add certificate handling if needed and ensure proper error handling for iOS-specific network behaviors.
+
+## 4. Integrate Debug Screen with Connection Testing [pending]
+### Dependencies: None
+### Description: Enhance the DebugScreen to include comprehensive connection testing tools for diagnosing and resolving Supabase connection issues on iOS.
+### Details:
+Add a dedicated section in DebugScreen for Supabase connection testing. Implement UI components to display connection status, latency, and detailed error information. Create buttons to trigger manual connection tests and display results. Include options to toggle between different connection configurations for testing purposes.
+

@@ -1,0 +1,113 @@
+# Task ID: 6
+# Title: Implement Diary Service Layer
+# Status: pending
+# Dependencies: 2
+# Priority: high
+# Description: Create a service layer for diary CRUD operations with Supabase integration and offline support.
+# Details:
+Implement diary.ts service with the following functionality:
+
+1. Create/Read/Update/Delete diary entries
+2. Offline support with AsyncStorage
+3. Synchronization logic
+
+```typescript
+// diary.ts
+import { supabase } from './supabaseClient';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import NetInfo from '@react-native-community/netinfo';
+
+// Create or update diary entry
+export const saveDiary = async (diaryData) => {
+  const { id, content, date } = diaryData;
+  
+  // If we have an ID, it's an update, otherwise it's a create
+  if (id) {
+    return supabase
+      .from('diaries')
+      .update({
+        content,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', id);
+  } else {
+    return supabase
+      .from('diaries')
+      .insert([
+        {
+          content,
+          date,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }
+      ]);
+  }
+};
+
+// Get diary by date
+export const getDiaryByDate = async (date) => {
+  return supabase
+    .from('diaries')
+    .select('*')
+    .eq('date', date)
+    .single();
+};
+
+// Get diary list with pagination
+export const getDiaries = async (page = 1, pageSize = 10) => {
+  return supabase
+    .from('diaries')
+    .select('*')
+    .order('date', { ascending: false })
+    .range((page - 1) * pageSize, page * pageSize - 1);
+};
+
+// Delete diary
+export const deleteDiary = async (id) => {
+  return supabase
+    .from('diaries')
+    .delete()
+    .eq('id', id);
+};
+
+// Sync offline diaries when online
+export const syncOfflineDiaries = async () => {
+  const keys = await AsyncStorage.getAllKeys();
+  const diaryKeys = keys.filter(key => key.startsWith('diary_'));
+  
+  const networkState = await NetInfo.fetch();
+  if (!networkState.isConnected) return;
+  
+  for (const key of diaryKeys) {
+    try {
+      const offlineData = await AsyncStorage.getItem(key);
+      if (!offlineData) continue;
+      
+      const diaryData = JSON.parse(offlineData);
+      const date = key.replace('diary_', '');
+      
+      // Check if we already have an online version
+      const { data: existingDiary } = await getDiaryByDate(date);
+      
+      // Save to Supabase
+      await saveDiary({
+        id: existingDiary?.id,
+        content: diaryData.content,
+        date
+      });
+      
+      // If successful, remove from AsyncStorage
+      await AsyncStorage.removeItem(key);
+    } catch (e) {
+      console.error(`Failed to sync diary ${key}:`, e);
+    }
+  }
+};
+```
+
+# Test Strategy:
+1. Test all CRUD operations with Supabase
+2. Verify offline storage and synchronization
+3. Test edge cases like conflicts between offline and online data
+4. Verify pagination and sorting in diary list
+5. Test with network connectivity changes

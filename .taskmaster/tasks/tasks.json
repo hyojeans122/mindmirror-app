@@ -1,0 +1,364 @@
+{
+  "master": {
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Fix Android Profile Saving Issue",
+        "description": "Resolve the critical issue where profile data fails to be inserted into the profiles table on Android devices.",
+        "details": "The issue is in the `auth.ts` file where profile data is not being properly saved. Implement an upsert pattern to ensure data is properly saved to the profiles table.\n\n```typescript\n// In auth.ts\nasync function saveUserProfile(userData) {\n  const { data, error } = await supabase\n    .from('profiles')\n    .upsert({\n      id: userData.id,\n      email: userData.email,\n      // other profile fields\n    }, { onConflict: 'id' });\n  \n  if (error) {\n    console.error('Profile save error:', error);\n    throw error;\n  }\n  \n  return data;\n}\n```\n\nAlso verify INSERT permissions on the profiles table in Supabase dashboard.",
+        "testStrategy": "1. Create test cases in DebugScreen.tsx to verify profile saving\n2. Test on multiple Android devices with different OS versions\n3. Verify data in Supabase dashboard after profile creation\n4. Test edge cases like updating existing profiles",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Analyze auth.ts code to identify profile saving issue",
+            "description": "Examine the current implementation of the saveUserProfile function in auth.ts to identify why profile data is not being properly saved on Android devices.",
+            "dependencies": [],
+            "details": "Review the saveUserProfile function and related code in auth.ts. Check for platform-specific conditions that might be causing the issue on Android. Look for error handling, async/await patterns, and how the Supabase client is initialized. Verify if there are any Android-specific configurations or permissions that might be affecting the database operations.",
+            "status": "pending",
+            "testStrategy": "Add console logs to track the execution flow and data values at critical points in the saveUserProfile function. Test on both Android and iOS devices to compare behavior."
+          },
+          {
+            "id": 2,
+            "title": "Implement robust upsert pattern in saveUserProfile function",
+            "description": "Modify the saveUserProfile function to implement a proper upsert pattern that works consistently across platforms, especially on Android.",
+            "dependencies": [
+              1
+            ],
+            "details": "Update the saveUserProfile function to ensure it properly handles the upsert operation. Make sure all required fields are included in the upsert object. Add proper error handling and retry logic if necessary. Ensure the function correctly handles the onConflict parameter. Consider adding a platform check (Platform.OS === 'android') if Android requires specific handling.",
+            "status": "pending",
+            "testStrategy": "Test the updated function with both new and existing user profiles to verify both insert and update operations work correctly."
+          },
+          {
+            "id": 3,
+            "title": "Verify and update Supabase profiles table permissions",
+            "description": "Check and configure the INSERT, UPDATE, and SELECT permissions for the profiles table in the Supabase dashboard to ensure Android clients have proper access.",
+            "dependencies": [
+              1
+            ],
+            "details": "Log into the Supabase dashboard and navigate to the Authentication > Policies section. Review the RLS (Row Level Security) policies for the profiles table. Ensure that INSERT and UPDATE permissions are properly configured for authenticated users. Check if there are any conditions that might be preventing Android clients from performing these operations. Update the policies as needed to allow proper access.",
+            "status": "pending",
+            "testStrategy": "After updating permissions, test profile creation and updates from an Android device to verify the changes resolved the permission issues."
+          },
+          {
+            "id": 4,
+            "title": "Create a DebugScreen for profile operations testing",
+            "description": "Develop a debug screen in the app that allows direct testing of profile save operations to isolate and verify fixes.",
+            "dependencies": [
+              2,
+              3
+            ],
+            "details": "Create a new screen component called DebugScreen with buttons to test profile operations. Implement functions to create a new profile, update an existing profile, and read profile data. Display the results of these operations on the screen. Include platform information and detailed error messages if operations fail. Add this screen to the development build only.",
+            "status": "pending",
+            "testStrategy": "Use the DebugScreen on Android devices to manually test profile operations and verify that the fixes implemented in previous subtasks are working correctly."
+          },
+          {
+            "id": 5,
+            "title": "Perform integration testing and deploy the fix",
+            "description": "Conduct comprehensive testing of the profile saving functionality across the entire app workflow on Android devices and prepare the fix for deployment.",
+            "dependencies": [
+              4
+            ],
+            "details": "Test the complete user flow that involves profile creation and updates. Verify that profile data is correctly saved during registration, profile edits, and any other relevant scenarios. Check that the saved data can be retrieved correctly. Ensure there are no regressions in other parts of the app. Prepare the changes for code review and deployment.",
+            "status": "pending",
+            "testStrategy": "Test on multiple Android device models and OS versions. Create test cases that cover various scenarios including new user registration, profile updates, and edge cases like network interruptions during save operations. Monitor error rates in production after deployment."
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Fix iOS Data Transmission Issue",
+        "description": "Resolve the critical issue where signup data fails to be transmitted to Supabase on iOS devices due to connection problems.",
+        "details": "Investigate and fix the Supabase connection issues on iOS:\n\n1. Check network policies specific to iOS\n2. Verify Supabase URL accessibility\n3. Implement platform-specific connection handling\n\n```typescript\n// In supabaseClient.ts\nimport { Platform } from 'react-native';\n\nconst initializeSupabase = () => {\n  // Platform-specific configuration\n  const options = Platform.OS === 'ios' ? {\n    // iOS-specific network settings\n    fetch: customFetchForIOS,\n  } : {};\n  \n  return createClient(SUPABASE_URL, SUPABASE_KEY, options);\n};\n\n// Custom fetch implementation for iOS if needed\nconst customFetchForIOS = async (url, options) => {\n  // Add any iOS-specific headers or configurations\n  return fetch(url, {\n    ...options,\n    // Additional iOS-specific settings\n  });\n};\n```\n\nImplement connection testing in DebugScreen to diagnose issues.",
+        "testStrategy": "1. Create a network connectivity test in DebugScreen\n2. Test on multiple iOS devices with different iOS versions\n3. Monitor network requests using a proxy tool like Charles\n4. Verify authentication token handling across app restarts",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Implement iOS Network Diagnostics",
+            "description": "Create a diagnostic utility to identify network connectivity issues specific to iOS devices when connecting to Supabase.",
+            "dependencies": [],
+            "details": "Create a NetworkDiagnostics class that checks iOS-specific network policies and connectivity. Implement methods to test connection status, latency, and identify potential firewall or security restrictions. Add logging to capture detailed error information when connections fail.",
+            "status": "pending",
+            "testStrategy": "Test on multiple iOS devices with different network conditions (WiFi, cellular, VPN). Verify logs capture relevant diagnostic information."
+          },
+          {
+            "id": 2,
+            "title": "Develop Supabase URL Accessibility Tester",
+            "description": "Create a utility to verify Supabase endpoint accessibility from iOS devices and identify any URL-specific connection issues.",
+            "dependencies": [],
+            "details": "Implement a SupabaseConnectionTester that attempts to connect to the Supabase URL with various configurations. Add timeout handling, retry logic, and detailed error reporting. Test different connection parameters to identify optimal settings for iOS devices.",
+            "status": "pending",
+            "testStrategy": "Create automated tests that verify endpoint accessibility under different network conditions. Include tests for timeout scenarios and retry mechanisms."
+          },
+          {
+            "id": 3,
+            "title": "Implement iOS-Specific Supabase Client Configuration",
+            "description": "Enhance the Supabase client initialization with iOS-specific settings to resolve connection issues.",
+            "dependencies": [],
+            "details": "Modify the supabaseClient.ts file to include iOS-specific network settings. Implement the customFetchForIOS function with appropriate headers, timeout values, and connection parameters based on findings from the previous diagnostics. Add certificate handling if needed and ensure proper error handling for iOS-specific network behaviors.",
+            "status": "pending",
+            "testStrategy": "Test the enhanced client on multiple iOS devices. Verify successful data transmission during signup process with different network conditions."
+          },
+          {
+            "id": 4,
+            "title": "Integrate Debug Screen with Connection Testing",
+            "description": "Enhance the DebugScreen to include comprehensive connection testing tools for diagnosing and resolving Supabase connection issues on iOS.",
+            "dependencies": [],
+            "details": "Add a dedicated section in DebugScreen for Supabase connection testing. Implement UI components to display connection status, latency, and detailed error information. Create buttons to trigger manual connection tests and display results. Include options to toggle between different connection configurations for testing purposes.",
+            "status": "pending",
+            "testStrategy": "Perform end-to-end testing of the signup flow on iOS devices. Verify that the DebugScreen accurately reports connection issues and that the implemented fixes resolve the data transmission problems."
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Implement Debug Screen",
+        "description": "Create a comprehensive debug screen to help diagnose connection issues and verify system functionality across platforms.",
+        "details": "Implement DebugScreen.tsx with the following features:\n\n1. Supabase connection status indicator\n2. Profile data save/load test buttons\n3. Authentication token display\n4. Network request logging\n\n```typescript\n// DebugScreen.tsx\nimport React, { useState, useEffect } from 'react';\nimport { View, Text, Button, ScrollView, StyleSheet } from 'react-native';\nimport { supabase } from '../services/supabaseClient';\nimport * as SecureStore from 'expo-secure-store';\n\nexport default function DebugScreen() {\n  const [connectionStatus, setConnectionStatus] = useState('Unknown');\n  const [authToken, setAuthToken] = useState(null);\n  const [profileData, setProfileData] = useState(null);\n  const [logs, setLogs] = useState([]);\n  \n  // Check connection status\n  const checkConnection = async () => {\n    try {\n      const { data, error } = await supabase.from('health_check').select('*').limit(1);\n      setConnectionStatus(error ? 'Failed' : 'Connected');\n      addLog(error ? `Connection error: ${error.message}` : 'Connection successful');\n    } catch (e) {\n      setConnectionStatus('Error');\n      addLog(`Connection exception: ${e.message}`);\n    }\n  };\n  \n  // Test profile save\n  const testProfileSave = async () => {\n    // Implementation\n  };\n  \n  // Add more debug functions\n  \n  const addLog = (message) => {\n    setLogs(prev => [`[${new Date().toISOString()}] ${message}`, ...prev]);\n  };\n  \n  return (\n    <ScrollView style={styles.container}>\n      <Text style={styles.title}>Debug Console</Text>\n      \n      <View style={styles.section}>\n        <Text>Connection Status: {connectionStatus}</Text>\n        <Button title=\"Test Connection\" onPress={checkConnection} />\n      </View>\n      \n      {/* More debug sections */}\n      \n      <View style={styles.logContainer}>\n        <Text style={styles.logTitle}>Logs:</Text>\n        {logs.map((log, i) => (\n          <Text key={i} style={styles.logEntry}>{log}</Text>\n        ))}\n      </View>\n    </ScrollView>\n  );\n}\n\nconst styles = StyleSheet.create({\n  // Styles\n});\n```",
+        "testStrategy": "1. Test on both iOS and Android devices\n2. Verify all debug functions work correctly\n3. Ensure logs are properly displayed and readable\n4. Test with both successful and failed operations",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 4,
+        "title": "Implement Authentication System",
+        "description": "Complete the authentication system with login, logout, session management, and temporary email verification bypass.",
+        "details": "Implement a comprehensive authentication system:\n\n1. Login/Logout functionality\n2. Session persistence using SecureStore\n3. Temporary bypass for email verification\n4. Google OAuth integration\n\n```typescript\n// auth.ts service\nimport * as SecureStore from 'expo-secure-store';\nimport { supabase } from './supabaseClient';\n\n// Session persistence\nexport const saveSession = async (session) => {\n  await SecureStore.setItemAsync('supabase-session', JSON.stringify(session));\n};\n\nexport const getSession = async () => {\n  const sessionStr = await SecureStore.getItemAsync('supabase-session');\n  return sessionStr ? JSON.parse(sessionStr) : null;\n};\n\n// Login function\nexport const signIn = async (email, password) => {\n  const { data, error } = await supabase.auth.signInWithPassword({\n    email,\n    password,\n  });\n  \n  if (data?.session) {\n    await saveSession(data.session);\n  }\n  \n  return { data, error };\n};\n\n// Logout function\nexport const signOut = async () => {\n  await SecureStore.deleteItemAsync('supabase-session');\n  return supabase.auth.signOut();\n};\n\n// Google OAuth\nexport const signInWithGoogle = async () => {\n  return supabase.auth.signInWithOAuth({\n    provider: 'google',\n    options: {\n      redirectTo: 'mindmirror://auth/callback',\n    }\n  });\n};\n```\n\nImplement AuthContext to manage authentication state across the app.",
+        "testStrategy": "1. Test login/logout flow on both platforms\n2. Verify session persistence across app restarts\n3. Test Google OAuth on both iOS and Android\n4. Verify proper error handling for invalid credentials\n5. Test automatic session restoration on app launch",
+        "priority": "high",
+        "dependencies": [
+          1,
+          2
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 5,
+        "title": "Implement Diary Writing Screen",
+        "description": "Complete the diary writing screen with text input, saving functionality, and date selection.",
+        "details": "Implement DiaryWriteScreen with the following features:\n\n1. Text input for diary content\n2. Date selection using react-native-calendars\n3. Save/update functionality\n4. Temporary offline storage\n\n```typescript\n// DiaryWriteScreen.tsx\nimport React, { useState, useEffect } from 'react';\nimport { View, TextInput, StyleSheet, Button, Text } from 'react-native';\nimport { Calendar } from 'react-native-calendars';\nimport AsyncStorage from '@react-native-async-storage/async-storage';\nimport { saveDiary, getDiaryByDate } from '../services/diary';\n\nexport default function DiaryWriteScreen({ navigation, route }) {\n  const [content, setContent] = useState('');\n  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);\n  const [isSaving, setIsSaving] = useState(false);\n  const [existingDiary, setExistingDiary] = useState(null);\n  \n  // Load existing diary for selected date\n  useEffect(() => {\n    loadDiaryForDate(selectedDate);\n  }, [selectedDate]);\n  \n  const loadDiaryForDate = async (date) => {\n    try {\n      // Try to load from API\n      const { data, error } = await getDiaryByDate(date);\n      if (data) {\n        setExistingDiary(data);\n        setContent(data.content);\n        return;\n      }\n      \n      // If no online data, try offline storage\n      const offlineData = await AsyncStorage.getItem(`diary_${date}`);\n      if (offlineData) {\n        const parsed = JSON.parse(offlineData);\n        setContent(parsed.content);\n      } else {\n        setContent('');\n        setExistingDiary(null);\n      }\n    } catch (e) {\n      console.error('Error loading diary:', e);\n    }\n  };\n  \n  const handleSave = async () => {\n    if (!content.trim()) return;\n    \n    setIsSaving(true);\n    \n    try {\n      // Save offline copy first\n      await AsyncStorage.setItem(`diary_${selectedDate}`, JSON.stringify({\n        content,\n        date: selectedDate,\n        updatedAt: new Date().toISOString()\n      }));\n      \n      // Try to save online\n      const { data, error } = await saveDiary({\n        id: existingDiary?.id,\n        content,\n        date: selectedDate\n      });\n      \n      if (error) throw error;\n      \n      // Success - navigate back or show success message\n      navigation.goBack();\n    } catch (e) {\n      console.error('Error saving diary:', e);\n      // Show error message but keep offline copy\n    } finally {\n      setIsSaving(false);\n    }\n  };\n  \n  return (\n    <View style={styles.container}>\n      <Calendar\n        onDayPress={day => setSelectedDate(day.dateString)}\n        markedDates={{ [selectedDate]: { selected: true } }}\n      />\n      \n      <TextInput\n        style={styles.input}\n        multiline\n        value={content}\n        onChangeText={setContent}\n        placeholder=\"Write your thoughts here...\"\n      />\n      \n      <Button\n        title={isSaving ? 'Saving...' : 'Save Diary'}\n        onPress={handleSave}\n        disabled={isSaving || !content.trim()}\n      />\n    </View>\n  );\n}\n\nconst styles = StyleSheet.create({\n  container: {\n    flex: 1,\n    padding: 16,\n  },\n  input: {\n    flex: 1,\n    marginVertical: 16,\n    padding: 12,\n    borderWidth: 1,\n    borderColor: '#ccc',\n    borderRadius: 8,\n    textAlignVertical: 'top',\n  },\n});\n```",
+        "testStrategy": "1. Test diary creation and editing functionality\n2. Verify offline storage works when network is unavailable\n3. Test synchronization when network is restored\n4. Verify date selection and loading of existing entries\n5. Test with various input lengths and content types",
+        "priority": "high",
+        "dependencies": [
+          3,
+          4
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 6,
+        "title": "Implement Diary Service Layer",
+        "description": "Create a service layer for diary CRUD operations with Supabase integration and offline support.",
+        "details": "Implement diary.ts service with the following functionality:\n\n1. Create/Read/Update/Delete diary entries\n2. Offline support with AsyncStorage\n3. Synchronization logic\n\n```typescript\n// diary.ts\nimport { supabase } from './supabaseClient';\nimport AsyncStorage from '@react-native-async-storage/async-storage';\nimport NetInfo from '@react-native-community/netinfo';\n\n// Create or update diary entry\nexport const saveDiary = async (diaryData) => {\n  const { id, content, date } = diaryData;\n  \n  // If we have an ID, it's an update, otherwise it's a create\n  if (id) {\n    return supabase\n      .from('diaries')\n      .update({\n        content,\n        updated_at: new Date().toISOString()\n      })\n      .eq('id', id);\n  } else {\n    return supabase\n      .from('diaries')\n      .insert([\n        {\n          content,\n          date,\n          created_at: new Date().toISOString(),\n          updated_at: new Date().toISOString()\n        }\n      ]);\n  }\n};\n\n// Get diary by date\nexport const getDiaryByDate = async (date) => {\n  return supabase\n    .from('diaries')\n    .select('*')\n    .eq('date', date)\n    .single();\n};\n\n// Get diary list with pagination\nexport const getDiaries = async (page = 1, pageSize = 10) => {\n  return supabase\n    .from('diaries')\n    .select('*')\n    .order('date', { ascending: false })\n    .range((page - 1) * pageSize, page * pageSize - 1);\n};\n\n// Delete diary\nexport const deleteDiary = async (id) => {\n  return supabase\n    .from('diaries')\n    .delete()\n    .eq('id', id);\n};\n\n// Sync offline diaries when online\nexport const syncOfflineDiaries = async () => {\n  const keys = await AsyncStorage.getAllKeys();\n  const diaryKeys = keys.filter(key => key.startsWith('diary_'));\n  \n  const networkState = await NetInfo.fetch();\n  if (!networkState.isConnected) return;\n  \n  for (const key of diaryKeys) {\n    try {\n      const offlineData = await AsyncStorage.getItem(key);\n      if (!offlineData) continue;\n      \n      const diaryData = JSON.parse(offlineData);\n      const date = key.replace('diary_', '');\n      \n      // Check if we already have an online version\n      const { data: existingDiary } = await getDiaryByDate(date);\n      \n      // Save to Supabase\n      await saveDiary({\n        id: existingDiary?.id,\n        content: diaryData.content,\n        date\n      });\n      \n      // If successful, remove from AsyncStorage\n      await AsyncStorage.removeItem(key);\n    } catch (e) {\n      console.error(`Failed to sync diary ${key}:`, e);\n    }\n  }\n};\n```",
+        "testStrategy": "1. Test all CRUD operations with Supabase\n2. Verify offline storage and synchronization\n3. Test edge cases like conflicts between offline and online data\n4. Verify pagination and sorting in diary list\n5. Test with network connectivity changes",
+        "priority": "high",
+        "dependencies": [
+          2
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 7,
+        "title": "Implement Home Screen with Diary List",
+        "description": "Create the home screen that displays a list of diary entries with sorting, pagination, and navigation to detail/edit screens.",
+        "details": "Implement HomeScreen with the following features:\n\n1. List of diary entries sorted by date\n2. Pagination for efficient loading\n3. Navigation to diary detail/edit screens\n4. Pull-to-refresh functionality\n\n```typescript\n// HomeScreen.tsx\nimport React, { useState, useEffect, useCallback } from 'react';\nimport { View, FlatList, Text, StyleSheet, TouchableOpacity, RefreshControl } from 'react-native';\nimport { useFocusEffect } from '@react-navigation/native';\nimport { getDiaries, syncOfflineDiaries } from '../services/diary';\nimport DiaryListItem from '../components/diary/DiaryListItem';\nimport { Ionicons } from '@expo/vector-icons';\n\nexport default function HomeScreen({ navigation }) {\n  const [diaries, setDiaries] = useState([]);\n  const [loading, setLoading] = useState(false);\n  const [refreshing, setRefreshing] = useState(false);\n  const [page, setPage] = useState(1);\n  const [hasMore, setHasMore] = useState(true);\n  \n  const loadDiaries = async (pageNum = 1, refresh = false) => {\n    if (loading) return;\n    \n    setLoading(true);\n    try {\n      // Try to sync offline diaries first\n      await syncOfflineDiaries();\n      \n      const { data, error } = await getDiaries(pageNum);\n      \n      if (error) throw error;\n      \n      if (refresh) {\n        setDiaries(data || []);\n      } else {\n        setDiaries(prev => [...prev, ...(data || [])]);\n      }\n      \n      setHasMore((data || []).length === 10); // Assuming pageSize is 10\n      setPage(pageNum);\n    } catch (e) {\n      console.error('Error loading diaries:', e);\n    } finally {\n      setLoading(false);\n      setRefreshing(false);\n    }\n  };\n  \n  // Refresh when screen comes into focus\n  useFocusEffect(\n    useCallback(() => {\n      loadDiaries(1, true);\n    }, [])\n  );\n  \n  const handleRefresh = () => {\n    setRefreshing(true);\n    loadDiaries(1, true);\n  };\n  \n  const handleLoadMore = () => {\n    if (hasMore && !loading) {\n      loadDiaries(page + 1);\n    }\n  };\n  \n  const navigateToWrite = (diary = null) => {\n    navigation.navigate('DiaryWrite', { diary });\n  };\n  \n  return (\n    <View style={styles.container}>\n      <FlatList\n        data={diaries}\n        renderItem={({ item }) => (\n          <DiaryListItem\n            diary={item}\n            onPress={() => navigateToWrite(item)}\n          />\n        )}\n        keyExtractor={item => item.id.toString()}\n        refreshControl={\n          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />\n        }\n        onEndReached={handleLoadMore}\n        onEndReachedThreshold={0.5}\n        ListEmptyComponent={\n          <Text style={styles.emptyText}>No diary entries yet. Start writing!</Text>\n        }\n      />\n      \n      <TouchableOpacity\n        style={styles.fab}\n        onPress={() => navigateToWrite()}\n      >\n        <Ionicons name=\"add\" size={24} color=\"white\" />\n      </TouchableOpacity>\n    </View>\n  );\n}\n\nconst styles = StyleSheet.create({\n  container: {\n    flex: 1,\n  },\n  emptyText: {\n    textAlign: 'center',\n    marginTop: 50,\n    color: '#888',\n  },\n  fab: {\n    position: 'absolute',\n    right: 20,\n    bottom: 20,\n    width: 56,\n    height: 56,\n    borderRadius: 28,\n    backgroundColor: '#007AFF',\n    justifyContent: 'center',\n    alignItems: 'center',\n    elevation: 5,\n    shadowColor: '#000',\n    shadowOffset: { width: 0, height: 2 },\n    shadowOpacity: 0.25,\n    shadowRadius: 3.84,\n  },\n});\n```\n\nAlso implement the DiaryListItem component for consistent diary entry display.",
+        "testStrategy": "1. Test diary list loading and pagination\n2. Verify pull-to-refresh functionality\n3. Test navigation to write/edit screens\n4. Verify empty state display\n5. Test with various network conditions\n6. Verify sorting order of diary entries",
+        "priority": "medium",
+        "dependencies": [
+          5,
+          6
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 8,
+        "title": "Implement AI Analysis Service",
+        "description": "Create the AI analysis service that integrates with OpenAI API to analyze diary entries and extract emotional insights.",
+        "details": "Implement aiService.ts with the following functionality:\n\n1. OpenAI API integration\n2. Emotion analysis of diary content\n3. Error handling and fallback responses\n4. Result caching\n\n```typescript\n// aiService.ts\nimport { supabase } from './supabaseClient';\nimport AsyncStorage from '@react-native-async-storage/async-storage';\n\nconst OPENAI_API_KEY = 'YOUR_OPENAI_API_KEY'; // Should be stored securely or fetched from backend\nconst OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';\n\n// Analyze diary content\nexport const analyzeDiaryContent = async (diaryId, content) => {\n  // Check if we already have analysis for this diary\n  const { data: existingAnalysis } = await supabase\n    .from('diary_analyses')\n    .select('*')\n    .eq('diary_id', diaryId)\n    .single();\n  \n  if (existingAnalysis) {\n    return { data: existingAnalysis, error: null };\n  }\n  \n  try {\n    // Prepare prompt for OpenAI\n    const prompt = `Analyze the following diary entry and extract the emotional state, key themes, and provide brief insights. Format the response as JSON with the following structure: { \"emotions\": { \"primary\": \"string\", \"secondary\": \"string\", \"intensity\": number }, \"themes\": [\"string\"], \"insights\": \"string\" }\\n\\nDiary entry: ${content}`;\n    \n    // Call OpenAI API\n    const response = await fetch(OPENAI_API_URL, {\n      method: 'POST',\n      headers: {\n        'Content-Type': 'application/json',\n        'Authorization': `Bearer ${OPENAI_API_KEY}`\n      },\n      body: JSON.stringify({\n        model: 'gpt-3.5-turbo',\n        messages: [\n          { role: 'system', content: 'You are an emotional analysis assistant that provides insights into diary entries.' },\n          { role: 'user', content: prompt }\n        ],\n        temperature: 0.7\n      })\n    });\n    \n    if (!response.ok) {\n      throw new Error(`OpenAI API error: ${response.status}`);\n    }\n    \n    const responseData = await response.json();\n    const analysisText = responseData.choices[0].message.content;\n    \n    // Parse JSON from response\n    let analysisData;\n    try {\n      analysisData = JSON.parse(analysisText);\n    } catch (e) {\n      // If parsing fails, create a fallback structure\n      analysisData = {\n        emotions: { primary: 'unknown', secondary: 'unknown', intensity: 0 },\n        themes: [],\n        insights: 'Unable to analyze diary content.'\n      };\n    }\n    \n    // Save analysis to database\n    const { data, error } = await supabase\n      .from('diary_analyses')\n      .insert([\n        {\n          diary_id: diaryId,\n          analysis_data: analysisData,\n          created_at: new Date().toISOString()\n        }\n      ]);\n    \n    if (error) throw error;\n    \n    return { data: { diary_id: diaryId, analysis_data: analysisData }, error: null };\n  } catch (e) {\n    console.error('Error analyzing diary:', e);\n    \n    // Return a graceful error response\n    return {\n      data: null,\n      error: {\n        message: 'Failed to analyze diary content. Please try again later.',\n        details: e.message\n      }\n    };\n  }\n};\n\n// Get analysis for a diary\nexport const getDiaryAnalysis = async (diaryId) => {\n  return supabase\n    .from('diary_analyses')\n    .select('*')\n    .eq('diary_id', diaryId)\n    .single();\n};\n```",
+        "testStrategy": "1. Test OpenAI API integration with sample diary content\n2. Verify error handling with various failure scenarios\n3. Test caching and retrieval of existing analyses\n4. Verify JSON parsing of API responses\n5. Test with different types of diary content (positive, negative, neutral)\n6. Verify database storage of analysis results",
+        "priority": "medium",
+        "dependencies": [
+          6
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Implement OpenAI API Integration",
+            "description": "Set up the core functionality to communicate with OpenAI API, including authentication, request formatting, and response handling.",
+            "dependencies": [],
+            "details": "Create functions to handle API authentication with proper key management, format prompts for emotion analysis, send requests to OpenAI API, and parse responses. Implement proper error handling for API failures and rate limiting. Consider using environment variables for API keys and implement a secure method to retrieve them.",
+            "status": "pending",
+            "testStrategy": "Create mock responses to test the API integration without making actual API calls. Test error scenarios like network failures, authentication issues, and malformed responses."
+          },
+          {
+            "id": 2,
+            "title": "Implement Emotion Analysis Logic",
+            "description": "Develop the core analysis functionality that extracts emotional insights from diary content using the OpenAI API.",
+            "dependencies": [
+              1
+            ],
+            "details": "Refine the prompt engineering for optimal emotion extraction. Implement the analyzeDiaryContent function that processes diary text and structures the request to OpenAI. Ensure the function properly formats the analysis results into the required JSON structure with emotions, themes, and insights. Handle edge cases like very short entries or entries with ambiguous emotional content.",
+            "status": "pending",
+            "testStrategy": "Test with a variety of diary entries containing different emotional tones. Verify that the analysis correctly identifies primary and secondary emotions, intensity levels, and relevant themes."
+          },
+          {
+            "id": 3,
+            "title": "Implement Result Caching and Storage",
+            "description": "Create functionality to store analysis results in Supabase and implement caching to avoid redundant API calls.",
+            "dependencies": [
+              2
+            ],
+            "details": "Implement the database operations to store and retrieve analysis results from the diary_analyses table. Create functions to check for existing analyses before making new API calls. Implement proper error handling for database operations. Ensure the caching logic correctly identifies when to use cached results versus generating new analyses.",
+            "status": "pending",
+            "testStrategy": "Test cache hits and misses to ensure the system correctly retrieves cached analyses when available. Verify that new analyses are properly stored in the database and can be retrieved later."
+          },
+          {
+            "id": 4,
+            "title": "Implement Robust Error Handling and Fallbacks",
+            "description": "Enhance the error handling throughout the service to gracefully handle failures at different levels and provide meaningful fallback responses.",
+            "dependencies": [
+              1,
+              2,
+              3
+            ],
+            "details": "Implement comprehensive error handling for API calls, JSON parsing, and database operations. Create fallback mechanisms that return sensible default values when analysis fails. Add logging for errors to help with debugging. Ensure users receive helpful error messages rather than technical details. Implement retry logic for transient failures where appropriate.",
+            "status": "pending",
+            "testStrategy": "Test various failure scenarios including API errors, parsing errors, and database errors. Verify that the system degrades gracefully and provides useful fallback responses in each case."
+          },
+          {
+            "id": 5,
+            "title": "Implement Analysis Retrieval and API Surface",
+            "description": "Finalize the public API surface of the service and implement the getDiaryAnalysis function for retrieving stored analyses.",
+            "dependencies": [
+              3,
+              4
+            ],
+            "details": "Complete the getDiaryAnalysis function to retrieve analysis results from Supabase. Ensure consistent error handling and response formatting across all public functions. Document the API surface with JSDoc comments. Add any necessary type definitions for TypeScript support. Ensure all functions follow a consistent pattern for returning results and errors.",
+            "status": "pending",
+            "testStrategy": "Create integration tests that verify the complete flow from analysis request through storage to retrieval. Test the public API functions with various inputs to ensure they behave as expected and maintain consistent response formats."
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Implement AI Analysis Result Screen",
+        "description": "Create the screen to display AI analysis results with emotion visualization and insights.",
+        "details": "Implement AIAnalysisResultScreen with the following features:\n\n1. Display of emotion analysis\n2. Visualization of emotion intensity\n3. Display of themes and insights\n4. Loading state handling\n\n```typescript\n// AIAnalysisResultScreen.tsx\nimport React, { useState, useEffect } from 'react';\nimport { View, Text, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';\nimport { analyzeDiaryContent, getDiaryAnalysis } from '../services/aiService';\nimport EmotionVisualizer from '../components/analysis/EmotionVisualizer';\n\nexport default function AIAnalysisResultScreen({ route }) {\n  const { diaryId, content } = route.params;\n  const [analysis, setAnalysis] = useState(null);\n  const [loading, setLoading] = useState(true);\n  const [error, setError] = useState(null);\n  \n  useEffect(() => {\n    loadAnalysis();\n  }, []);\n  \n  const loadAnalysis = async () => {\n    setLoading(true);\n    setError(null);\n    \n    try {\n      // First try to get existing analysis\n      const { data: existingAnalysis, error: fetchError } = await getDiaryAnalysis(diaryId);\n      \n      if (existingAnalysis) {\n        setAnalysis(existingAnalysis.analysis_data);\n        setLoading(false);\n        return;\n      }\n      \n      // If no existing analysis, request a new one\n      const { data, error } = await analyzeDiaryContent(diaryId, content);\n      \n      if (error) {\n        setError(error.message);\n      } else if (data) {\n        setAnalysis(data.analysis_data);\n      }\n    } catch (e) {\n      setError('Failed to load analysis. Please try again.');\n      console.error('Analysis load error:', e);\n    } finally {\n      setLoading(false);\n    }\n  };\n  \n  if (loading) {\n    return (\n      <View style={styles.centerContainer}>\n        <ActivityIndicator size=\"large\" color=\"#007AFF\" />\n        <Text style={styles.loadingText}>Analyzing your diary...</Text>\n        <Text style={styles.subText}>This may take a few moments</Text>\n      </View>\n    );\n  }\n  \n  if (error) {\n    return (\n      <View style={styles.centerContainer}>\n        <Text style={styles.errorText}>{error}</Text>\n        <Button title=\"Try Again\" onPress={loadAnalysis} />\n      </View>\n    );\n  }\n  \n  if (!analysis) {\n    return (\n      <View style={styles.centerContainer}>\n        <Text>No analysis available</Text>\n      </View>\n    );\n  }\n  \n  return (\n    <ScrollView style={styles.container}>\n      <View style={styles.section}>\n        <Text style={styles.sectionTitle}>Emotional State</Text>\n        <EmotionVisualizer \n          primary={analysis.emotions.primary}\n          secondary={analysis.emotions.secondary}\n          intensity={analysis.emotions.intensity}\n        />\n        <Text style={styles.emotionText}>\n          Primary: <Text style={styles.highlight}>{analysis.emotions.primary}</Text>\n        </Text>\n        <Text style={styles.emotionText}>\n          Secondary: <Text style={styles.highlight}>{analysis.emotions.secondary}</Text>\n        </Text>\n      </View>\n      \n      <View style={styles.section}>\n        <Text style={styles.sectionTitle}>Themes</Text>\n        <View style={styles.themeContainer}>\n          {analysis.themes.map((theme, index) => (\n            <View key={index} style={styles.themeTag}>\n              <Text style={styles.themeText}>{theme}</Text>\n            </View>\n          ))}\n        </View>\n      </View>\n      \n      <View style={styles.section}>\n        <Text style={styles.sectionTitle}>Insights</Text>\n        <Text style={styles.insightText}>{analysis.insights}</Text>\n      </View>\n    </ScrollView>\n  );\n}\n\nconst styles = StyleSheet.create({\n  container: {\n    flex: 1,\n    padding: 16,\n  },\n  centerContainer: {\n    flex: 1,\n    justifyContent: 'center',\n    alignItems: 'center',\n    padding: 16,\n  },\n  section: {\n    marginBottom: 24,\n    backgroundColor: '#fff',\n    borderRadius: 8,\n    padding: 16,\n    shadowColor: '#000',\n    shadowOffset: { width: 0, height: 1 },\n    shadowOpacity: 0.2,\n    shadowRadius: 1.41,\n    elevation: 2,\n  },\n  sectionTitle: {\n    fontSize: 18,\n    fontWeight: 'bold',\n    marginBottom: 12,\n    color: '#333',\n  },\n  emotionText: {\n    fontSize: 16,\n    marginVertical: 4,\n  },\n  highlight: {\n    fontWeight: 'bold',\n    color: '#007AFF',\n  },\n  themeContainer: {\n    flexDirection: 'row',\n    flexWrap: 'wrap',\n  },\n  themeTag: {\n    backgroundColor: '#E1F5FE',\n    borderRadius: 16,\n    paddingHorizontal: 12,\n    paddingVertical: 6,\n    margin: 4,\n  },\n  themeText: {\n    color: '#0288D1',\n  },\n  insightText: {\n    fontSize: 16,\n    lineHeight: 24,\n    color: '#333',\n  },\n  loadingText: {\n    marginTop: 16,\n    fontSize: 18,\n    fontWeight: 'bold',\n  },\n  subText: {\n    marginTop: 8,\n    color: '#666',\n  },\n  errorText: {\n    color: 'red',\n    marginBottom: 16,\n  },\n});\n```\n\nAlso implement the EmotionVisualizer component to visualize emotion intensity.",
+        "testStrategy": "1. Test with various analysis data structures\n2. Verify loading state display\n3. Test error handling and retry functionality\n4. Verify emotion visualization accuracy\n5. Test with different screen sizes and orientations\n6. Verify theme tag display with various numbers of themes",
+        "priority": "medium",
+        "dependencies": [
+          8
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 10,
+        "title": "Implement Navigation Structure",
+        "description": "Set up the complete navigation structure for the app with authentication flow, tabs, and screens.",
+        "details": "Implement the navigation structure with React Navigation:\n\n1. Authentication flow (login/register)\n2. Main tab navigation\n3. Stack navigators for each section\n4. Deep linking support\n\n```typescript\n// navigation/index.tsx\nimport React, { useEffect, useState } from 'react';\nimport { NavigationContainer } from '@react-navigation/native';\nimport { createNativeStackNavigator } from '@react-navigation/native-stack';\nimport { createBottomTabNavigator } from '@react-navigation/bottom-tabs';\nimport { Ionicons } from '@expo/vector-icons';\nimport { useAuth } from '../contexts/AuthContext';\n\n// Auth screens\nimport LoginScreen from '../screens/auth/LoginScreen';\nimport RegisterScreen from '../screens/auth/RegisterScreen';\n\n// Main screens\nimport HomeScreen from '../screens/HomeScreen';\nimport DiaryWriteScreen from '../screens/diary/DiaryWriteScreen';\nimport AIAnalysisResultScreen from '../screens/AIAnalysisResultScreen';\nimport SettingsScreen from '../screens/settings/SettingsScreen';\nimport DebugScreen from '../screens/DebugScreen';\n\n// Stack navigators\nconst AuthStack = createNativeStackNavigator();\nconst HomeStack = createNativeStackNavigator();\nconst SettingsStack = createNativeStackNavigator();\nconst RootStack = createNativeStackNavigator();\n\n// Tab navigator\nconst Tab = createBottomTabNavigator();\n\n// Auth navigator\nfunction AuthNavigator() {\n  return (\n    <AuthStack.Navigator>\n      <AuthStack.Screen name=\"Login\" component={LoginScreen} />\n      <AuthStack.Screen name=\"Register\" component={RegisterScreen} />\n    </AuthStack.Navigator>\n  );\n}\n\n// Home stack navigator\nfunction HomeStackNavigator() {\n  return (\n    <HomeStack.Navigator>\n      <HomeStack.Screen name=\"Home\" component={HomeScreen} options={{ title: 'My Diary' }} />\n      <HomeStack.Screen name=\"DiaryWrite\" component={DiaryWriteScreen} options={{ title: 'Write Diary' }} />\n      <HomeStack.Screen name=\"AIAnalysis\" component={AIAnalysisResultScreen} options={{ title: 'Emotion Analysis' }} />\n    </HomeStack.Navigator>\n  );\n}\n\n// Settings stack navigator\nfunction SettingsStackNavigator() {\n  return (\n    <SettingsStack.Navigator>\n      <SettingsStack.Screen name=\"Settings\" component={SettingsScreen} />\n      <SettingsStack.Screen name=\"Debug\" component={DebugScreen} />\n    </SettingsStack.Navigator>\n  );\n}\n\n// Main tab navigator\nfunction TabNavigator() {\n  return (\n    <Tab.Navigator\n      screenOptions={({ route }) => ({\n        tabBarIcon: ({ focused, color, size }) => {\n          let iconName;\n          \n          if (route.name === 'HomeTab') {\n            iconName = focused ? 'journal' : 'journal-outline';\n          } else if (route.name === 'SettingsTab') {\n            iconName = focused ? 'settings' : 'settings-outline';\n          }\n          \n          return <Ionicons name={iconName} size={size} color={color} />;\n        },\n      })}\n    >\n      <Tab.Screen \n        name=\"HomeTab\" \n        component={HomeStackNavigator} \n        options={{ headerShown: false, title: 'Diary' }} \n      />\n      <Tab.Screen \n        name=\"SettingsTab\" \n        component={SettingsStackNavigator} \n        options={{ headerShown: false, title: 'Settings' }} \n      />\n    </Tab.Navigator>\n  );\n}\n\n// Root navigator\nexport default function Navigation() {\n  const { user, loading } = useAuth();\n  \n  if (loading) {\n    return <LoadingScreen />;\n  }\n  \n  return (\n    <NavigationContainer>\n      <RootStack.Navigator screenOptions={{ headerShown: false }}>\n        {user ? (\n          <RootStack.Screen name=\"Main\" component={TabNavigator} />\n        ) : (\n          <RootStack.Screen name=\"Auth\" component={AuthNavigator} />\n        )}\n      </RootStack.Navigator>\n    </NavigationContainer>\n  );\n}\n```",
+        "testStrategy": "1. Test authentication flow navigation\n2. Verify tab navigation between main sections\n3. Test stack navigation within each section\n4. Verify deep linking functionality\n5. Test navigation state persistence\n6. Verify proper screen transitions and animations",
+        "priority": "high",
+        "dependencies": [
+          4
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 11,
+        "title": "Implement Authentication Context",
+        "description": "Create an authentication context to manage user state across the app with session persistence.",
+        "details": "Implement AuthContext with the following features:\n\n1. User state management\n2. Session persistence\n3. Login/logout methods\n4. Loading state handling\n\n```typescript\n// contexts/AuthContext.tsx\nimport React, { createContext, useState, useEffect, useContext } from 'react';\nimport { supabase } from '../services/supabaseClient';\nimport * as SecureStore from 'expo-secure-store';\nimport { Session } from '@supabase/supabase-js';\n\ntype AuthContextType = {\n  user: any | null;\n  session: Session | null;\n  loading: boolean;\n  signIn: (email: string, password: string) => Promise<{ error: any | null }>;\n  signUp: (email: string, password: string) => Promise<{ error: any | null }>;\n  signOut: () => Promise<void>;\n  signInWithGoogle: () => Promise<void>;\n};\n\nconst AuthContext = createContext<AuthContextType | undefined>(undefined);\n\nexport function AuthProvider({ children }: { children: React.ReactNode }) {\n  const [user, setUser] = useState<any | null>(null);\n  const [session, setSession] = useState<Session | null>(null);\n  const [loading, setLoading] = useState(true);\n\n  useEffect(() => {\n    // Check for stored session\n    const loadSession = async () => {\n      try {\n        const sessionStr = await SecureStore.getItemAsync('supabase-session');\n        if (sessionStr) {\n          const storedSession = JSON.parse(sessionStr);\n          setSession(storedSession);\n          setUser(storedSession.user);\n        }\n      } catch (e) {\n        console.error('Failed to load session:', e);\n      } finally {\n        setLoading(false);\n      }\n    };\n\n    // Set up auth state listener\n    const { data: authListener } = supabase.auth.onAuthStateChange(\n      async (event, newSession) => {\n        if (newSession) {\n          // Save session to secure storage\n          await SecureStore.setItemAsync(\n            'supabase-session',\n            JSON.stringify(newSession)\n          );\n          setSession(newSession);\n          setUser(newSession.user);\n        } else {\n          // Clear session from secure storage\n          await SecureStore.deleteItemAsync('supabase-session');\n          setSession(null);\n          setUser(null);\n        }\n        setLoading(false);\n      }\n    );\n\n    loadSession();\n\n    return () => {\n      authListener?.subscription.unsubscribe();\n    };\n  }, []);\n\n  const signIn = async (email: string, password: string) => {\n    try {\n      const { data, error } = await supabase.auth.signInWithPassword({\n        email,\n        password,\n      });\n\n      return { error };\n    } catch (error) {\n      return { error };\n    }\n  };\n\n  const signUp = async (email: string, password: string) => {\n    try {\n      const { data, error } = await supabase.auth.signUp({\n        email,\n        password,\n      });\n\n      return { error };\n    } catch (error) {\n      return { error };\n    }\n  };\n\n  const signOut = async () => {\n    await supabase.auth.signOut();\n  };\n\n  const signInWithGoogle = async () => {\n    await supabase.auth.signInWithOAuth({\n      provider: 'google',\n      options: {\n        redirectTo: 'mindmirror://auth/callback',\n      },\n    });\n  };\n\n  const value = {\n    user,\n    session,\n    loading,\n    signIn,\n    signUp,\n    signOut,\n    signInWithGoogle,\n  };\n\n  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;\n}\n\nexport function useAuth() {\n  const context = useContext(AuthContext);\n  if (context === undefined) {\n    throw new Error('useAuth must be used within an AuthProvider');\n  }\n  return context;\n}\n```",
+        "testStrategy": "1. Test session persistence across app restarts\n2. Verify login/logout functionality\n3. Test Google OAuth integration\n4. Verify loading state handling\n5. Test error handling for authentication failures\n6. Verify context is properly provided to components",
+        "priority": "high",
+        "dependencies": [
+          4
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 12,
+        "title": "Implement Login and Registration Screens",
+        "description": "Create the login and registration screens with form validation and error handling.",
+        "details": "Implement LoginScreen and RegisterScreen with the following features:\n\n1. Form validation\n2. Error handling\n3. Google OAuth integration\n4. Loading state handling\n\n```typescript\n// screens/auth/LoginScreen.tsx\nimport React, { useState } from 'react';\nimport { View, Text, TextInput, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';\nimport { useAuth } from '../../contexts/AuthContext';\n\nexport default function LoginScreen({ navigation }) {\n  const [email, setEmail] = useState('');\n  const [password, setPassword] = useState('');\n  const [loading, setLoading] = useState(false);\n  const { signIn, signInWithGoogle } = useAuth();\n  \n  const handleLogin = async () => {\n    if (!email || !password) {\n      Alert.alert('Error', 'Please enter both email and password');\n      return;\n    }\n    \n    setLoading(true);\n    try {\n      const { error } = await signIn(email, password);\n      \n      if (error) {\n        Alert.alert('Login Failed', error.message);\n      }\n    } catch (e) {\n      Alert.alert('Error', 'An unexpected error occurred');\n      console.error(e);\n    } finally {\n      setLoading(false);\n    }\n  };\n  \n  const handleGoogleLogin = async () => {\n    try {\n      await signInWithGoogle();\n    } catch (e) {\n      Alert.alert('Error', 'Google login failed');\n      console.error(e);\n    }\n  };\n  \n  return (\n    <View style={styles.container}>\n      <Text style={styles.title}>MindMirror</Text>\n      <Text style={styles.subtitle}>Reflect on your thoughts</Text>\n      \n      <View style={styles.form}>\n        <TextInput\n          style={styles.input}\n          placeholder=\"Email\"\n          value={email}\n          onChangeText={setEmail}\n          autoCapitalize=\"none\"\n          keyboardType=\"email-address\"\n        />\n        \n        <TextInput\n          style={styles.input}\n          placeholder=\"Password\"\n          value={password}\n          onChangeText={setPassword}\n          secureTextEntry\n        />\n        \n        <TouchableOpacity\n          style={styles.button}\n          onPress={handleLogin}\n          disabled={loading}\n        >\n          {loading ? (\n            <ActivityIndicator color=\"#fff\" />\n          ) : (\n            <Text style={styles.buttonText}>Log In</Text>\n          )}\n        </TouchableOpacity>\n        \n        <TouchableOpacity\n          style={styles.googleButton}\n          onPress={handleGoogleLogin}\n        >\n          <Text style={styles.googleButtonText}>Continue with Google</Text>\n        </TouchableOpacity>\n        \n        <TouchableOpacity\n          onPress={() => navigation.navigate('Register')}\n        >\n          <Text style={styles.linkText}>Don't have an account? Sign up</Text>\n        </TouchableOpacity>\n      </View>\n    </View>\n  );\n}\n\n// Similar implementation for RegisterScreen.tsx\n\nconst styles = StyleSheet.create({\n  container: {\n    flex: 1,\n    padding: 20,\n    justifyContent: 'center',\n  },\n  title: {\n    fontSize: 32,\n    fontWeight: 'bold',\n    textAlign: 'center',\n    marginBottom: 8,\n  },\n  subtitle: {\n    fontSize: 18,\n    color: '#666',\n    textAlign: 'center',\n    marginBottom: 40,\n  },\n  form: {\n    width: '100%',\n  },\n  input: {\n    height: 50,\n    borderWidth: 1,\n    borderColor: '#ddd',\n    borderRadius: 8,\n    marginBottom: 16,\n    paddingHorizontal: 12,\n    backgroundColor: '#fff',\n  },\n  button: {\n    backgroundColor: '#007AFF',\n    height: 50,\n    borderRadius: 8,\n    justifyContent: 'center',\n    alignItems: 'center',\n    marginBottom: 16,\n  },\n  buttonText: {\n    color: '#fff',\n    fontSize: 16,\n    fontWeight: 'bold',\n  },\n  googleButton: {\n    backgroundColor: '#fff',\n    height: 50,\n    borderRadius: 8,\n    justifyContent: 'center',\n    alignItems: 'center',\n    marginBottom: 16,\n    borderWidth: 1,\n    borderColor: '#ddd',\n  },\n  googleButtonText: {\n    color: '#333',\n    fontSize: 16,\n  },\n  linkText: {\n    color: '#007AFF',\n    textAlign: 'center',\n    marginTop: 16,\n  },\n});\n```",
+        "testStrategy": "1. Test form validation for empty fields\n2. Verify error handling for invalid credentials\n3. Test Google OAuth integration\n4. Verify loading state display\n5. Test navigation between login and registration screens\n6. Verify keyboard behavior and form submission",
+        "priority": "high",
+        "dependencies": [
+          11
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 13,
+        "title": "Implement Offline Support",
+        "description": "Add comprehensive offline support with data synchronization when connectivity is restored.",
+        "details": "Implement offline support with the following features:\n\n1. Network connectivity monitoring\n2. Offline data storage\n3. Synchronization when online\n4. User feedback for offline mode\n\n```typescript\n// services/networkService.ts\nimport NetInfo from '@react-native-community/netinfo';\nimport { syncOfflineDiaries } from './diary';\n\nlet isConnected = true;\n\nexport const initNetworkMonitoring = () => {\n  // Subscribe to network state updates\n  const unsubscribe = NetInfo.addEventListener(state => {\n    const previouslyConnected = isConnected;\n    isConnected = state.isConnected;\n    \n    // If we just came back online, trigger sync\n    if (!previouslyConnected && isConnected) {\n      syncData();\n    }\n  });\n  \n  return unsubscribe;\n};\n\nexport const isNetworkConnected = async () => {\n  const state = await NetInfo.fetch();\n  return state.isConnected;\n};\n\nexport const syncData = async () => {\n  try {\n    // Sync diaries\n    await syncOfflineDiaries();\n    \n    // Add more sync functions as needed\n    \n    console.log('Data synchronized successfully');\n    return true;\n  } catch (e) {\n    console.error('Sync error:', e);\n    return false;\n  }\n};\n\n// hooks/useOfflineStatus.ts\nimport { useState, useEffect } from 'react';\nimport NetInfo from '@react-native-community/netinfo';\n\nexport default function useOfflineStatus() {\n  const [isOffline, setIsOffline] = useState(false);\n  \n  useEffect(() => {\n    const unsubscribe = NetInfo.addEventListener(state => {\n      setIsOffline(!state.isConnected);\n    });\n    \n    // Check initial state\n    NetInfo.fetch().then(state => {\n      setIsOffline(!state.isConnected);\n    });\n    \n    return () => unsubscribe();\n  }, []);\n  \n  return isOffline;\n}\n\n// components/OfflineBanner.tsx\nimport React from 'react';\nimport { View, Text, StyleSheet } from 'react-native';\nimport useOfflineStatus from '../hooks/useOfflineStatus';\n\nexport default function OfflineBanner() {\n  const isOffline = useOfflineStatus();\n  \n  if (!isOffline) return null;\n  \n  return (\n    <View style={styles.container}>\n      <Text style={styles.text}>You are offline. Changes will be saved when you're back online.</Text>\n    </View>\n  );\n}\n\nconst styles = StyleSheet.create({\n  container: {\n    backgroundColor: '#FFC107',\n    padding: 8,\n    alignItems: 'center',\n  },\n  text: {\n    color: '#000',\n    fontSize: 12,\n  },\n});\n```\n\nAdd the OfflineBanner component to the main layout and initialize network monitoring in App.tsx.",
+        "testStrategy": "1. Test offline diary creation and editing\n2. Verify synchronization when connectivity is restored\n3. Test offline banner display\n4. Verify data integrity after synchronization\n5. Test with various network conditions (slow, intermittent)\n6. Verify conflict resolution when online and offline changes conflict",
+        "priority": "medium",
+        "dependencies": [
+          6,
+          7
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 14,
+        "title": "Implement Common UI Components",
+        "description": "Create reusable UI components for consistent design across the app.",
+        "details": "Implement common UI components:\n\n1. Button component\n2. Input component\n3. Card component\n4. Modal component\n5. Loading indicator\n\n```typescript\n// components/common/Button.tsx\nimport React from 'react';\nimport { TouchableOpacity, Text, StyleSheet, ActivityIndicator, ViewStyle, TextStyle } from 'react-native';\n\ntype ButtonProps = {\n  title: string;\n  onPress: () => void;\n  type?: 'primary' | 'secondary' | 'outline';\n  loading?: boolean;\n  disabled?: boolean;\n  style?: ViewStyle;\n  textStyle?: TextStyle;\n};\n\nexport default function Button({\n  title,\n  onPress,\n  type = 'primary',\n  loading = false,\n  disabled = false,\n  style,\n  textStyle,\n}: ButtonProps) {\n  const buttonStyles = [\n    styles.button,\n    type === 'primary' && styles.primaryButton,\n    type === 'secondary' && styles.secondaryButton,\n    type === 'outline' && styles.outlineButton,\n    (disabled || loading) && styles.disabledButton,\n    style,\n  ];\n  \n  const textStyles = [\n    styles.text,\n    type === 'primary' && styles.primaryText,\n    type === 'secondary' && styles.secondaryText,\n    type === 'outline' && styles.outlineText,\n    (disabled || loading) && styles.disabledText,\n    textStyle,\n  ];\n  \n  return (\n    <TouchableOpacity\n      style={buttonStyles}\n      onPress={onPress}\n      disabled={disabled || loading}\n    >\n      {loading ? (\n        <ActivityIndicator color={type === 'outline' ? '#007AFF' : '#fff'} />\n      ) : (\n        <Text style={textStyles}>{title}</Text>\n      )}\n    </TouchableOpacity>\n  );\n}\n\nconst styles = StyleSheet.create({\n  button: {\n    height: 50,\n    borderRadius: 8,\n    justifyContent: 'center',\n    alignItems: 'center',\n    paddingHorizontal: 16,\n  },\n  primaryButton: {\n    backgroundColor: '#007AFF',\n  },\n  secondaryButton: {\n    backgroundColor: '#6c757d',\n  },\n  outlineButton: {\n    backgroundColor: 'transparent',\n    borderWidth: 1,\n    borderColor: '#007AFF',\n  },\n  disabledButton: {\n    opacity: 0.6,\n  },\n  text: {\n    fontSize: 16,\n    fontWeight: 'bold',\n  },\n  primaryText: {\n    color: '#fff',\n  },\n  secondaryText: {\n    color: '#fff',\n  },\n  outlineText: {\n    color: '#007AFF',\n  },\n  disabledText: {\n    color: '#fff',\n  },\n});\n\n// Similar implementations for Input.tsx, Card.tsx, Modal.tsx, and LoadingIndicator.tsx\n```\n\nImplement other common components following the same pattern, ensuring consistent styling and behavior across the app.",
+        "testStrategy": "1. Test each component with various props and configurations\n2. Verify accessibility features work correctly\n3. Test components on different screen sizes\n4. Verify consistent styling across components\n5. Test component interactions (e.g., button press, input focus)\n6. Verify loading and disabled states work correctly",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 15,
+        "title": "Configure App for Production Release",
+        "description": "Prepare the app for production release with proper configuration, icons, and splash screens.",
+        "details": "Configure the app for production release:\n\n1. Set up app icons and splash screens\n2. Configure app.json for Expo\n3. Set up environment variables\n4. Optimize performance\n\n```typescript\n// app.json\n{\n  \"expo\": {\n    \"name\": \"MindMirror\",\n    \"slug\": \"mindmirror\",\n    \"version\": \"1.0.0\",\n    \"orientation\": \"portrait\",\n    \"icon\": \"./assets/icon.png\",\n    \"splash\": {\n      \"image\": \"./assets/splash.png\",\n      \"resizeMode\": \"contain\",\n      \"backgroundColor\": \"#ffffff\"\n    },\n    \"updates\": {\n      \"fallbackToCacheTimeout\": 0\n    },\n    \"assetBundlePatterns\": [\n      \"**/*\"\n    ],\n    \"ios\": {\n      \"supportsTablet\": true,\n      \"bundleIdentifier\": \"com.mindmirror.app\",\n      \"buildNumber\": \"1.0.0\",\n      \"infoPlist\": {\n        \"NSFaceIDUsageDescription\": \"This app uses Face ID to secure your diary entries.\"\n      }\n    },\n    \"android\": {\n      \"adaptiveIcon\": {\n        \"foregroundImage\": \"./assets/adaptive-icon.png\",\n        \"backgroundColor\": \"#FFFFFF\"\n      },\n      \"package\": \"com.mindmirror.app\",\n      \"versionCode\": 1\n    },\n    \"web\": {\n      \"favicon\": \"./assets/favicon.png\"\n    },\n    \"scheme\": \"mindmirror\",\n    \"extra\": {\n      \"eas\": {\n        \"projectId\": \"your-project-id\"\n      }\n    }\n  }\n}\n\n// environment.ts\nimport Constants from 'expo-constants';\n\nconst ENV = {\n  dev: {\n    SUPABASE_URL: 'https://auvlucrqmglxjuvagsvw.supabase.co',\n    SUPABASE_ANON_KEY: 'your-dev-anon-key',\n    OPENAI_API_KEY: 'your-dev-openai-key'\n  },\n  prod: {\n    SUPABASE_URL: 'https://auvlucrqmglxjuvagsvw.supabase.co',\n    SUPABASE_ANON_KEY: 'your-prod-anon-key',\n    OPENAI_API_KEY: 'your-prod-openai-key'\n  }\n};\n\nconst getEnvVars = () => {\n  const releaseChannel = Constants.manifest?.releaseChannel;\n  if (releaseChannel === undefined || releaseChannel === 'default' || releaseChannel.indexOf('dev') !== -1) {\n    return ENV.dev;\n  }\n  return ENV.prod;\n};\n\nexport default getEnvVars();\n```\n\nAlso create a pre-release checklist to ensure all critical issues are resolved before submission to app stores.",
+        "testStrategy": "1. Test app on actual iOS and Android devices\n2. Verify app icons and splash screens display correctly\n3. Test deep linking functionality\n4. Verify environment variables are correctly configured\n5. Test app performance and memory usage\n6. Verify all critical issues are resolved",
+        "priority": "medium",
+        "dependencies": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "status": "pending",
+        "subtasks": []
+      }
+    ],
+    "metadata": {
+      "created": "2025-06-27T09:02:46.084Z",
+      "updated": "2025-06-27T09:02:46.084Z",
+      "description": "Tasks for master context"
+    }
+  }
+}

@@ -1,0 +1,204 @@
+# Task ID: 9
+# Title: Implement AI Analysis Result Screen
+# Status: pending
+# Dependencies: 8
+# Priority: medium
+# Description: Create the screen to display AI analysis results with emotion visualization and insights.
+# Details:
+Implement AIAnalysisResultScreen with the following features:
+
+1. Display of emotion analysis
+2. Visualization of emotion intensity
+3. Display of themes and insights
+4. Loading state handling
+
+```typescript
+// AIAnalysisResultScreen.tsx
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';
+import { analyzeDiaryContent, getDiaryAnalysis } from '../services/aiService';
+import EmotionVisualizer from '../components/analysis/EmotionVisualizer';
+
+export default function AIAnalysisResultScreen({ route }) {
+  const { diaryId, content } = route.params;
+  const [analysis, setAnalysis] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  
+  useEffect(() => {
+    loadAnalysis();
+  }, []);
+  
+  const loadAnalysis = async () => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      // First try to get existing analysis
+      const { data: existingAnalysis, error: fetchError } = await getDiaryAnalysis(diaryId);
+      
+      if (existingAnalysis) {
+        setAnalysis(existingAnalysis.analysis_data);
+        setLoading(false);
+        return;
+      }
+      
+      // If no existing analysis, request a new one
+      const { data, error } = await analyzeDiaryContent(diaryId, content);
+      
+      if (error) {
+        setError(error.message);
+      } else if (data) {
+        setAnalysis(data.analysis_data);
+      }
+    } catch (e) {
+      setError('Failed to load analysis. Please try again.');
+      console.error('Analysis load error:', e);
+    } finally {
+      setLoading(false);
+    }
+  };
+  
+  if (loading) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" color="#007AFF" />
+        <Text style={styles.loadingText}>Analyzing your diary...</Text>
+        <Text style={styles.subText}>This may take a few moments</Text>
+      </View>
+    );
+  }
+  
+  if (error) {
+    return (
+      <View style={styles.centerContainer}>
+        <Text style={styles.errorText}>{error}</Text>
+        <Button title="Try Again" onPress={loadAnalysis} />
+      </View>
+    );
+  }
+  
+  if (!analysis) {
+    return (
+      <View style={styles.centerContainer}>
+        <Text>No analysis available</Text>
+      </View>
+    );
+  }
+  
+  return (
+    <ScrollView style={styles.container}>
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Emotional State</Text>
+        <EmotionVisualizer 
+          primary={analysis.emotions.primary}
+          secondary={analysis.emotions.secondary}
+          intensity={analysis.emotions.intensity}
+        />
+        <Text style={styles.emotionText}>
+          Primary: <Text style={styles.highlight}>{analysis.emotions.primary}</Text>
+        </Text>
+        <Text style={styles.emotionText}>
+          Secondary: <Text style={styles.highlight}>{analysis.emotions.secondary}</Text>
+        </Text>
+      </View>
+      
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Themes</Text>
+        <View style={styles.themeContainer}>
+          {analysis.themes.map((theme, index) => (
+            <View key={index} style={styles.themeTag}>
+              <Text style={styles.themeText}>{theme}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Insights</Text>
+        <Text style={styles.insightText}>{analysis.insights}</Text>
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    padding: 16,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  section: {
+    marginBottom: 24,
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 1.41,
+    elevation: 2,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+    color: '#333',
+  },
+  emotionText: {
+    fontSize: 16,
+    marginVertical: 4,
+  },
+  highlight: {
+    fontWeight: 'bold',
+    color: '#007AFF',
+  },
+  themeContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  themeTag: {
+    backgroundColor: '#E1F5FE',
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    margin: 4,
+  },
+  themeText: {
+    color: '#0288D1',
+  },
+  insightText: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#333',
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  subText: {
+    marginTop: 8,
+    color: '#666',
+  },
+  errorText: {
+    color: 'red',
+    marginBottom: 16,
+  },
+});
+```
+
+Also implement the EmotionVisualizer component to visualize emotion intensity.
+
+# Test Strategy:
+1. Test with various analysis data structures
+2. Verify loading state display
+3. Test error handling and retry functionality
+4. Verify emotion visualization accuracy
+5. Test with different screen sizes and orientations
+6. Verify theme tag display with various numbers of themes

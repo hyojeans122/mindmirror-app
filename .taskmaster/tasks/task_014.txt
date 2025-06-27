@@ -1,0 +1,124 @@
+# Task ID: 14
+# Title: Implement Common UI Components
+# Status: pending
+# Dependencies: None
+# Priority: medium
+# Description: Create reusable UI components for consistent design across the app.
+# Details:
+Implement common UI components:
+
+1. Button component
+2. Input component
+3. Card component
+4. Modal component
+5. Loading indicator
+
+```typescript
+// components/common/Button.tsx
+import React from 'react';
+import { TouchableOpacity, Text, StyleSheet, ActivityIndicator, ViewStyle, TextStyle } from 'react-native';
+
+type ButtonProps = {
+  title: string;
+  onPress: () => void;
+  type?: 'primary' | 'secondary' | 'outline';
+  loading?: boolean;
+  disabled?: boolean;
+  style?: ViewStyle;
+  textStyle?: TextStyle;
+};
+
+export default function Button({
+  title,
+  onPress,
+  type = 'primary',
+  loading = false,
+  disabled = false,
+  style,
+  textStyle,
+}: ButtonProps) {
+  const buttonStyles = [
+    styles.button,
+    type === 'primary' && styles.primaryButton,
+    type === 'secondary' && styles.secondaryButton,
+    type === 'outline' && styles.outlineButton,
+    (disabled || loading) && styles.disabledButton,
+    style,
+  ];
+  
+  const textStyles = [
+    styles.text,
+    type === 'primary' && styles.primaryText,
+    type === 'secondary' && styles.secondaryText,
+    type === 'outline' && styles.outlineText,
+    (disabled || loading) && styles.disabledText,
+    textStyle,
+  ];
+  
+  return (
+    <TouchableOpacity
+      style={buttonStyles}
+      onPress={onPress}
+      disabled={disabled || loading}
+    >
+      {loading ? (
+        <ActivityIndicator color={type === 'outline' ? '#007AFF' : '#fff'} />
+      ) : (
+        <Text style={textStyles}>{title}</Text>
+      )}
+    </TouchableOpacity>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    height: 50,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+  },
+  primaryButton: {
+    backgroundColor: '#007AFF',
+  },
+  secondaryButton: {
+    backgroundColor: '#6c757d',
+  },
+  outlineButton: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#007AFF',
+  },
+  disabledButton: {
+    opacity: 0.6,
+  },
+  text: {
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  primaryText: {
+    color: '#fff',
+  },
+  secondaryText: {
+    color: '#fff',
+  },
+  outlineText: {
+    color: '#007AFF',
+  },
+  disabledText: {
+    color: '#fff',
+  },
+});
+
+// Similar implementations for Input.tsx, Card.tsx, Modal.tsx, and LoadingIndicator.tsx
+```
+
+Implement other common components following the same pattern, ensuring consistent styling and behavior across the app.
+
+# Test Strategy:
+1. Test each component with various props and configurations
+2. Verify accessibility features work correctly
+3. Test components on different screen sizes
+4. Verify consistent styling across components
+5. Test component interactions (e.g., button press, input focus)
+6. Verify loading and disabled states work correctly

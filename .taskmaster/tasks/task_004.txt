@@ -1,0 +1,68 @@
+# Task ID: 4
+# Title: Implement Authentication System
+# Status: pending
+# Dependencies: 1, 2
+# Priority: high
+# Description: Complete the authentication system with login, logout, session management, and temporary email verification bypass.
+# Details:
+Implement a comprehensive authentication system:
+
+1. Login/Logout functionality
+2. Session persistence using SecureStore
+3. Temporary bypass for email verification
+4. Google OAuth integration
+
+```typescript
+// auth.ts service
+import * as SecureStore from 'expo-secure-store';
+import { supabase } from './supabaseClient';
+
+// Session persistence
+export const saveSession = async (session) => {
+  await SecureStore.setItemAsync('supabase-session', JSON.stringify(session));
+};
+
+export const getSession = async () => {
+  const sessionStr = await SecureStore.getItemAsync('supabase-session');
+  return sessionStr ? JSON.parse(sessionStr) : null;
+};
+
+// Login function
+export const signIn = async (email, password) => {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+  
+  if (data?.session) {
+    await saveSession(data.session);
+  }
+  
+  return { data, error };
+};
+
+// Logout function
+export const signOut = async () => {
+  await SecureStore.deleteItemAsync('supabase-session');
+  return supabase.auth.signOut();
+};
+
+// Google OAuth
+export const signInWithGoogle = async () => {
+  return supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: 'mindmirror://auth/callback',
+    }
+  });
+};
+```
+
+Implement AuthContext to manage authentication state across the app.
+
+# Test Strategy:
+1. Test login/logout flow on both platforms
+2. Verify session persistence across app restarts
+3. Test Google OAuth on both iOS and Android
+4. Verify proper error handling for invalid credentials
+5. Test automatic session restoration on app launch

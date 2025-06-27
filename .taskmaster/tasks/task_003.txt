@@ -1,0 +1,81 @@
+# Task ID: 3
+# Title: Implement Debug Screen
+# Status: pending
+# Dependencies: None
+# Priority: high
+# Description: Create a comprehensive debug screen to help diagnose connection issues and verify system functionality across platforms.
+# Details:
+Implement DebugScreen.tsx with the following features:
+
+1. Supabase connection status indicator
+2. Profile data save/load test buttons
+3. Authentication token display
+4. Network request logging
+
+```typescript
+// DebugScreen.tsx
+import React, { useState, useEffect } from 'react';
+import { View, Text, Button, ScrollView, StyleSheet } from 'react-native';
+import { supabase } from '../services/supabaseClient';
+import * as SecureStore from 'expo-secure-store';
+
+export default function DebugScreen() {
+  const [connectionStatus, setConnectionStatus] = useState('Unknown');
+  const [authToken, setAuthToken] = useState(null);
+  const [profileData, setProfileData] = useState(null);
+  const [logs, setLogs] = useState([]);
+  
+  // Check connection status
+  const checkConnection = async () => {
+    try {
+      const { data, error } = await supabase.from('health_check').select('*').limit(1);
+      setConnectionStatus(error ? 'Failed' : 'Connected');
+      addLog(error ? `Connection error: ${error.message}` : 'Connection successful');
+    } catch (e) {
+      setConnectionStatus('Error');
+      addLog(`Connection exception: ${e.message}`);
+    }
+  };
+  
+  // Test profile save
+  const testProfileSave = async () => {
+    // Implementation
+  };
+  
+  // Add more debug functions
+  
+  const addLog = (message) => {
+    setLogs(prev => [`[${new Date().toISOString()}] ${message}`, ...prev]);
+  };
+  
+  return (
+    <ScrollView style={styles.container}>
+      <Text style={styles.title}>Debug Console</Text>
+      
+      <View style={styles.section}>
+        <Text>Connection Status: {connectionStatus}</Text>
+        <Button title="Test Connection" onPress={checkConnection} />
+      </View>
+      
+      {/* More debug sections */}
+      
+      <View style={styles.logContainer}>
+        <Text style={styles.logTitle}>Logs:</Text>
+        {logs.map((log, i) => (
+          <Text key={i} style={styles.logEntry}>{log}</Text>
+        ))}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Styles
+});
+```
+
+# Test Strategy:
+1. Test on both iOS and Android devices
+2. Verify all debug functions work correctly
+3. Ensure logs are properly displayed and readable
+4. Test with both successful and failed operations

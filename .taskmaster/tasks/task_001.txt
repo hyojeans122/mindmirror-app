@@ -1,0 +1,68 @@
+# Task ID: 1
+# Title: Fix Android Profile Saving Issue
+# Status: pending
+# Dependencies: None
+# Priority: high
+# Description: Resolve the critical issue where profile data fails to be inserted into the profiles table on Android devices.
+# Details:
+The issue is in the `auth.ts` file where profile data is not being properly saved. Implement an upsert pattern to ensure data is properly saved to the profiles table.
+
+```typescript
+// In auth.ts
+async function saveUserProfile(userData) {
+  const { data, error } = await supabase
+    .from('profiles')
+    .upsert({
+      id: userData.id,
+      email: userData.email,
+      // other profile fields
+    }, { onConflict: 'id' });
+  
+  if (error) {
+    console.error('Profile save error:', error);
+    throw error;
+  }
+  
+  return data;
+}
+```
+
+Also verify INSERT permissions on the profiles table in Supabase dashboard.
+
+# Test Strategy:
+1. Create test cases in DebugScreen.tsx to verify profile saving
+2. Test on multiple Android devices with different OS versions
+3. Verify data in Supabase dashboard after profile creation
+4. Test edge cases like updating existing profiles
+
+# Subtasks:
+## 1. Analyze auth.ts code to identify profile saving issue [pending]
+### Dependencies: None
+### Description: Examine the current implementation of the saveUserProfile function in auth.ts to identify why profile data is not being properly saved on Android devices.
+### Details:
+Review the saveUserProfile function and related code in auth.ts. Check for platform-specific conditions that might be causing the issue on Android. Look for error handling, async/await patterns, and how the Supabase client is initialized. Verify if there are any Android-specific configurations or permissions that might be affecting the database operations.
+
+## 2. Implement robust upsert pattern in saveUserProfile function [pending]
+### Dependencies: 1.1
+### Description: Modify the saveUserProfile function to implement a proper upsert pattern that works consistently across platforms, especially on Android.
+### Details:
+Update the saveUserProfile function to ensure it properly handles the upsert operation. Make sure all required fields are included in the upsert object. Add proper error handling and retry logic if necessary. Ensure the function correctly handles the onConflict parameter. Consider adding a platform check (Platform.OS === 'android') if Android requires specific handling.
+
+## 3. Verify and update Supabase profiles table permissions [pending]
+### Dependencies: 1.1
+### Description: Check and configure the INSERT, UPDATE, and SELECT permissions for the profiles table in the Supabase dashboard to ensure Android clients have proper access.
+### Details:
+Log into the Supabase dashboard and navigate to the Authentication > Policies section. Review the RLS (Row Level Security) policies for the profiles table. Ensure that INSERT and UPDATE permissions are properly configured for authenticated users. Check if there are any conditions that might be preventing Android clients from performing these operations. Update the policies as needed to allow proper access.
+
+## 4. Create a DebugScreen for profile operations testing [pending]
+### Dependencies: 1.2, 1.3
+### Description: Develop a debug screen in the app that allows direct testing of profile save operations to isolate and verify fixes.
+### Details:
+Create a new screen component called DebugScreen with buttons to test profile operations. Implement functions to create a new profile, update an existing profile, and read profile data. Display the results of these operations on the screen. Include platform information and detailed error messages if operations fail. Add this screen to the development build only.
+
+## 5. Perform integration testing and deploy the fix [pending]
+### Dependencies: 1.4
+### Description: Conduct comprehensive testing of the profile saving functionality across the entire app workflow on Android devices and prepare the fix for deployment.
+### Details:
+Test the complete user flow that involves profile creation and updates. Verify that profile data is correctly saved during registration, profile edits, and any other relevant scenarios. Check that the saved data can be retrieved correctly. Ensure there are no regressions in other parts of the app. Prepare the changes for code review and deployment.
+

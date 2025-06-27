@@ -1,0 +1,98 @@
+# Task ID: 15
+# Title: Configure App for Production Release
+# Status: pending
+# Dependencies: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
+# Priority: medium
+# Description: Prepare the app for production release with proper configuration, icons, and splash screens.
+# Details:
+Configure the app for production release:
+
+1. Set up app icons and splash screens
+2. Configure app.json for Expo
+3. Set up environment variables
+4. Optimize performance
+
+```typescript
+// app.json
+{
+  "expo": {
+    "name": "MindMirror",
+    "slug": "mindmirror",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "updates": {
+      "fallbackToCacheTimeout": 0
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mindmirror.app",
+      "buildNumber": "1.0.0",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "This app uses Face ID to secure your diary entries."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "package": "com.mindmirror.app",
+      "versionCode": 1
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "scheme": "mindmirror",
+    "extra": {
+      "eas": {
+        "projectId": "your-project-id"
+      }
+    }
+  }
+}
+
+// environment.ts
+import Constants from 'expo-constants';
+
+const ENV = {
+  dev: {
+    SUPABASE_URL: 'https://auvlucrqmglxjuvagsvw.supabase.co',
+    SUPABASE_ANON_KEY: 'your-dev-anon-key',
+    OPENAI_API_KEY: 'your-dev-openai-key'
+  },
+  prod: {
+    SUPABASE_URL: 'https://auvlucrqmglxjuvagsvw.supabase.co',
+    SUPABASE_ANON_KEY: 'your-prod-anon-key',
+    OPENAI_API_KEY: 'your-prod-openai-key'
+  }
+};
+
+const getEnvVars = () => {
+  const releaseChannel = Constants.manifest?.releaseChannel;
+  if (releaseChannel === undefined || releaseChannel === 'default' || releaseChannel.indexOf('dev') !== -1) {
+    return ENV.dev;
+  }
+  return ENV.prod;
+};
+
+export default getEnvVars();
+```
+
+Also create a pre-release checklist to ensure all critical issues are resolved before submission to app stores.
+
+# Test Strategy:
+1. Test app on actual iOS and Android devices
+2. Verify app icons and splash screens display correctly
+3. Test deep linking functionality
+4. Verify environment variables are correctly configured
+5. Test app performance and memory usage
+6. Verify all critical issues are resolved

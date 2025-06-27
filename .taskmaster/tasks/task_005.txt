@@ -1,0 +1,136 @@
+# Task ID: 5
+# Title: Implement Diary Writing Screen
+# Status: pending
+# Dependencies: 3, 4
+# Priority: high
+# Description: Complete the diary writing screen with text input, saving functionality, and date selection.
+# Details:
+Implement DiaryWriteScreen with the following features:
+
+1. Text input for diary content
+2. Date selection using react-native-calendars
+3. Save/update functionality
+4. Temporary offline storage
+
+```typescript
+// DiaryWriteScreen.tsx
+import React, { useState, useEffect } from 'react';
+import { View, TextInput, StyleSheet, Button, Text } from 'react-native';
+import { Calendar } from 'react-native-calendars';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { saveDiary, getDiaryByDate } from '../services/diary';
+
+export default function DiaryWriteScreen({ navigation, route }) {
+  const [content, setContent] = useState('');
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [isSaving, setIsSaving] = useState(false);
+  const [existingDiary, setExistingDiary] = useState(null);
+  
+  // Load existing diary for selected date
+  useEffect(() => {
+    loadDiaryForDate(selectedDate);
+  }, [selectedDate]);
+  
+  const loadDiaryForDate = async (date) => {
+    try {
+      // Try to load from API
+      const { data, error } = await getDiaryByDate(date);
+      if (data) {
+        setExistingDiary(data);
+        setContent(data.content);
+        return;
+      }
+      
+      // If no online data, try offline storage
+      const offlineData = await AsyncStorage.getItem(`diary_${date}`);
+      if (offlineData) {
+        const parsed = JSON.parse(offlineData);
+        setContent(parsed.content);
+      } else {
+        setContent('');
+        setExistingDiary(null);
+      }
+    } catch (e) {
+      console.error('Error loading diary:', e);
+    }
+  };
+  
+  const handleSave = async () => {
+    if (!content.trim()) return;
+    
+    setIsSaving(true);
+    
+    try {
+      // Save offline copy first
+      await AsyncStorage.setItem(`diary_${selectedDate}`, JSON.stringify({
+        content,
+        date: selectedDate,
+        updatedAt: new Date().toISOString()
+      }));
+      
+      // Try to save online
+      const { data, error } = await saveDiary({
+        id: existingDiary?.id,
+        content,
+        date: selectedDate
+      });
+      
+      if (error) throw error;
+      
+      // Success - navigate back or show success message
+      navigation.goBack();
+    } catch (e) {
+      console.error('Error saving diary:', e);
+      // Show error message but keep offline copy
+    } finally {
+      setIsSaving(false);
+    }
+  };
+  
+  return (
+    <View style={styles.container}>
+      <Calendar
+        onDayPress={day => setSelectedDate(day.dateString)}
+        markedDates={{ [selectedDate]: { selected: true } }}
+      />
+      
+      <TextInput
+        style={styles.input}
+        multiline
+        value={content}
+        onChangeText={setContent}
+        placeholder="Write your thoughts here..."
+      />
+      
+      <Button
+        title={isSaving ? 'Saving...' : 'Save Diary'}
+        onPress={handleSave}
+        disabled={isSaving || !content.trim()}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    padding: 16,
+  },
+  input: {
+    flex: 1,
+    marginVertical: 16,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 8,
+    textAlignVertical: 'top',
+  },
+});
+```
+
+# Test Strategy:
+1. Test diary creation and editing functionality
+2. Verify offline storage works when network is unavailable
+3. Test synchronization when network is restored
+4. Verify date selection and loading of existing entries
+5. Test with various input lengths and content types

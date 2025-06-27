@@ -1,0 +1,135 @@
+# Task ID: 10
+# Title: Implement Navigation Structure
+# Status: pending
+# Dependencies: 4
+# Priority: high
+# Description: Set up the complete navigation structure for the app with authentication flow, tabs, and screens.
+# Details:
+Implement the navigation structure with React Navigation:
+
+1. Authentication flow (login/register)
+2. Main tab navigation
+3. Stack navigators for each section
+4. Deep linking support
+
+```typescript
+// navigation/index.tsx
+import React, { useEffect, useState } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../contexts/AuthContext';
+
+// Auth screens
+import LoginScreen from '../screens/auth/LoginScreen';
+import RegisterScreen from '../screens/auth/RegisterScreen';
+
+// Main screens
+import HomeScreen from '../screens/HomeScreen';
+import DiaryWriteScreen from '../screens/diary/DiaryWriteScreen';
+import AIAnalysisResultScreen from '../screens/AIAnalysisResultScreen';
+import SettingsScreen from '../screens/settings/SettingsScreen';
+import DebugScreen from '../screens/DebugScreen';
+
+// Stack navigators
+const AuthStack = createNativeStackNavigator();
+const HomeStack = createNativeStackNavigator();
+const SettingsStack = createNativeStackNavigator();
+const RootStack = createNativeStackNavigator();
+
+// Tab navigator
+const Tab = createBottomTabNavigator();
+
+// Auth navigator
+function AuthNavigator() {
+  return (
+    <AuthStack.Navigator>
+      <AuthStack.Screen name="Login" component={LoginScreen} />
+      <AuthStack.Screen name="Register" component={RegisterScreen} />
+    </AuthStack.Navigator>
+  );
+}
+
+// Home stack navigator
+function HomeStackNavigator() {
+  return (
+    <HomeStack.Navigator>
+      <HomeStack.Screen name="Home" component={HomeScreen} options={{ title: 'My Diary' }} />
+      <HomeStack.Screen name="DiaryWrite" component={DiaryWriteScreen} options={{ title: 'Write Diary' }} />
+      <HomeStack.Screen name="AIAnalysis" component={AIAnalysisResultScreen} options={{ title: 'Emotion Analysis' }} />
+    </HomeStack.Navigator>
+  );
+}
+
+// Settings stack navigator
+function SettingsStackNavigator() {
+  return (
+    <SettingsStack.Navigator>
+      <SettingsStack.Screen name="Settings" component={SettingsScreen} />
+      <SettingsStack.Screen name="Debug" component={DebugScreen} />
+    </SettingsStack.Navigator>
+  );
+}
+
+// Main tab navigator
+function TabNavigator() {
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        tabBarIcon: ({ focused, color, size }) => {
+          let iconName;
+          
+          if (route.name === 'HomeTab') {
+            iconName = focused ? 'journal' : 'journal-outline';
+          } else if (route.name === 'SettingsTab') {
+            iconName = focused ? 'settings' : 'settings-outline';
+          }
+          
+          return <Ionicons name={iconName} size={size} color={color} />;
+        },
+      })}
+    >
+      <Tab.Screen 
+        name="HomeTab" 
+        component={HomeStackNavigator} 
+        options={{ headerShown: false, title: 'Diary' }} 
+      />
+      <Tab.Screen 
+        name="SettingsTab" 
+        component={SettingsStackNavigator} 
+        options={{ headerShown: false, title: 'Settings' }} 
+      />
+    </Tab.Navigator>
+  );
+}
+
+// Root navigator
+export default function Navigation() {
+  const { user, loading } = useAuth();
+  
+  if (loading) {
+    return <LoadingScreen />;
+  }
+  
+  return (
+    <NavigationContainer>
+      <RootStack.Navigator screenOptions={{ headerShown: false }}>
+        {user ? (
+          <RootStack.Screen name="Main" component={TabNavigator} />
+        ) : (
+          <RootStack.Screen name="Auth" component={AuthNavigator} />
+        )}
+      </RootStack.Navigator>
+    </NavigationContainer>
+  );
+}
+```
+
+# Test Strategy:
+1. Test authentication flow navigation
+2. Verify tab navigation between main sections
+3. Test stack navigation within each section
+4. Verify deep linking functionality
+5. Test navigation state persistence
+6. Verify proper screen transitions and animations

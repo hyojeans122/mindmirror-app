@@ -1,0 +1,153 @@
+# Task ID: 8
+# Title: Implement AI Analysis Service
+# Status: pending
+# Dependencies: 6
+# Priority: medium
+# Description: Create the AI analysis service that integrates with OpenAI API to analyze diary entries and extract emotional insights.
+# Details:
+Implement aiService.ts with the following functionality:
+
+1. OpenAI API integration
+2. Emotion analysis of diary content
+3. Error handling and fallback responses
+4. Result caching
+
+```typescript
+// aiService.ts
+import { supabase } from './supabaseClient';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const OPENAI_API_KEY = 'YOUR_OPENAI_API_KEY'; // Should be stored securely or fetched from backend
+const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
+
+// Analyze diary content
+export const analyzeDiaryContent = async (diaryId, content) => {
+  // Check if we already have analysis for this diary
+  const { data: existingAnalysis } = await supabase
+    .from('diary_analyses')
+    .select('*')
+    .eq('diary_id', diaryId)
+    .single();
+  
+  if (existingAnalysis) {
+    return { data: existingAnalysis, error: null };
+  }
+  
+  try {
+    // Prepare prompt for OpenAI
+    const prompt = `Analyze the following diary entry and extract the emotional state, key themes, and provide brief insights. Format the response as JSON with the following structure: { "emotions": { "primary": "string", "secondary": "string", "intensity": number }, "themes": ["string"], "insights": "string" }\n\nDiary entry: ${content}`;
+    
+    // Call OpenAI API
+    const response = await fetch(OPENAI_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${OPENAI_API_KEY}`
+      },
+      body: JSON.stringify({
+        model: 'gpt-3.5-turbo',
+        messages: [
+          { role: 'system', content: 'You are an emotional analysis assistant that provides insights into diary entries.' },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.7
+      })
+    });
+    
+    if (!response.ok) {
+      throw new Error(`OpenAI API error: ${response.status}`);
+    }
+    
+    const responseData = await response.json();
+    const analysisText = responseData.choices[0].message.content;
+    
+    // Parse JSON from response
+    let analysisData;
+    try {
+      analysisData = JSON.parse(analysisText);
+    } catch (e) {
+      // If parsing fails, create a fallback structure
+      analysisData = {
+        emotions: { primary: 'unknown', secondary: 'unknown', intensity: 0 },
+        themes: [],
+        insights: 'Unable to analyze diary content.'
+      };
+    }
+    
+    // Save analysis to database
+    const { data, error } = await supabase
+      .from('diary_analyses')
+      .insert([
+        {
+          diary_id: diaryId,
+          analysis_data: analysisData,
+          created_at: new Date().toISOString()
+        }
+      ]);
+    
+    if (error) throw error;
+    
+    return { data: { diary_id: diaryId, analysis_data: analysisData }, error: null };
+  } catch (e) {
+    console.error('Error analyzing diary:', e);
+    
+    // Return a graceful error response
+    return {
+      data: null,
+      error: {
+        message: 'Failed to analyze diary content. Please try again later.',
+        details: e.message
+      }
+    };
+  }
+};
+
+// Get analysis for a diary
+export const getDiaryAnalysis = async (diaryId) => {
+  return supabase
+    .from('diary_analyses')
+    .select('*')
+    .eq('diary_id', diaryId)
+    .single();
+};
+```
+
+# Test Strategy:
+1. Test OpenAI API integration with sample diary content
+2. Verify error handling with various failure scenarios
+3. Test caching and retrieval of existing analyses
+4. Verify JSON parsing of API responses
+5. Test with different types of diary content (positive, negative, neutral)
+6. Verify database storage of analysis results
+
+# Subtasks:
+## 1. Implement OpenAI API Integration [pending]
+### Dependencies: None
+### Description: Set up the core functionality to communicate with OpenAI API, including authentication, request formatting, and response handling.
+### Details:
+Create functions to handle API authentication with proper key management, format prompts for emotion analysis, send requests to OpenAI API, and parse responses. Implement proper error handling for API failures and rate limiting. Consider using environment variables for API keys and implement a secure method to retrieve them.
+
+## 2. Implement Emotion Analysis Logic [pending]
+### Dependencies: 8.1
+### Description: Develop the core analysis functionality that extracts emotional insights from diary content using the OpenAI API.
+### Details:
+Refine the prompt engineering for optimal emotion extraction. Implement the analyzeDiaryContent function that processes diary text and structures the request to OpenAI. Ensure the function properly formats the analysis results into the required JSON structure with emotions, themes, and insights. Handle edge cases like very short entries or entries with ambiguous emotional content.
+
+## 3. Implement Result Caching and Storage [pending]
+### Dependencies: 8.2
+### Description: Create functionality to store analysis results in Supabase and implement caching to avoid redundant API calls.
+### Details:
+Implement the database operations to store and retrieve analysis results from the diary_analyses table. Create functions to check for existing analyses before making new API calls. Implement proper error handling for database operations. Ensure the caching logic correctly identifies when to use cached results versus generating new analyses.
+
+## 4. Implement Robust Error Handling and Fallbacks [pending]
+### Dependencies: 8.1, 8.2, 8.3
+### Description: Enhance the error handling throughout the service to gracefully handle failures at different levels and provide meaningful fallback responses.
+### Details:
+Implement comprehensive error handling for API calls, JSON parsing, and database operations. Create fallback mechanisms that return sensible default values when analysis fails. Add logging for errors to help with debugging. Ensure users receive helpful error messages rather than technical details. Implement retry logic for transient failures where appropriate.
+
+## 5. Implement Analysis Retrieval and API Surface [pending]
+### Dependencies: 8.3, 8.4
+### Description: Finalize the public API surface of the service and implement the getDiaryAnalysis function for retrieving stored analyses.
+### Details:
+Complete the getDiaryAnalysis function to retrieve analysis results from Supabase. Ensure consistent error handling and response formatting across all public functions. Document the API surface with JSDoc comments. Add any necessary type definitions for TypeScript support. Ensure all functions follow a consistent pattern for returning results and errors.
+
