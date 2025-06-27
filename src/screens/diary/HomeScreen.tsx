@@ -114,12 +114,22 @@ export default function HomeScreen({ navigation }: Props) {
     <>
       {/* 헤더 */}
       <View style={styles.header}>
-        <Text style={styles.greeting}>
-          안녕하세요, {profile?.full_name || '사용자'}님! 👋
-        </Text>
-        <Text style={styles.subGreeting}>
-          오늘의 마음은 어떠신가요?
-        </Text>
+        <View style={styles.headerContent}>
+          <View>
+            <Text style={styles.greeting}>
+              안녕하세요, {profile?.full_name || '사용자'}님! 👋
+            </Text>
+            <Text style={styles.subGreeting}>
+              오늘의 마음은 어떠신가요?
+            </Text>
+          </View>
+          <TouchableOpacity 
+            style={styles.calendarButton}
+            onPress={() => navigation.navigate('CalendarView')}
+          >
+            <Text style={styles.calendarButtonText}>📅 캘린더</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* 오늘의 일기 섹션 */}
@@ -257,6 +267,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#E1E5E9',
   },
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   greeting: {
     fontSize: 20,
     fontWeight: 'bold',
@@ -266,6 +281,19 @@ const styles = StyleSheet.create({
   subGreeting: {
     fontSize: 14,
     color: '#666',
+  },
+  calendarButton: {
+    backgroundColor: '#F0F4FF',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E0E7FF',
+  },
+  calendarButtonText: {
+    fontSize: 14,
+    color: '#6366F1',
+    fontWeight: '600',
   },
   recentSection: {
     padding: 20,

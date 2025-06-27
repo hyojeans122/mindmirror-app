@@ -41,6 +41,7 @@ export type TabParamList = {
 // Individual Stack Types
 export type HomeStackParamList = {
   HomeMain: undefined;
+  CalendarView: undefined;
   DiaryWrite: {
     date?: string;
     diaryId?: string;

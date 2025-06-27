@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 
 // 화면 컴포넌트들
 import HomeScreen from '../screens/diary/HomeScreen';
+import CalendarScreen from '../screens/diary/CalendarScreen';
 import DiaryScreen from '../screens/diary/DiaryWriteScreen.js';
 import DiaryDetailScreen from '../screens/diary/DiaryDetailScreen';
 import AIAnalysisResultScreen from '../screens/analysis/AIAnalysisResultScreen';
@@ -27,6 +28,7 @@ function HomeStackNavigator() {
       }}
     >
       <Stack.Screen name="HomeMain" component={HomeScreen} />
+      <Stack.Screen name="CalendarView" component={CalendarScreen} />
       <Stack.Screen name="DiaryWrite" component={DiaryScreen} />
       <Stack.Screen name="DiaryDetail" component={DiaryDetailScreen} />
       <Stack.Screen name="AIAnalysisResult" component={AIAnalysisResultScreen} />
