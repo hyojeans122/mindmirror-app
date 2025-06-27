@@ -11,6 +11,7 @@ import DiaryScreen from '../screens/diary/DiaryWriteScreen.js';
 import DiaryDetailScreen from '../screens/diary/DiaryDetailScreen';
 import AIAnalysisResultScreen from '../screens/analysis/AIAnalysisResultScreen';
 import AnalyticsScreen from '../screens/dashboard/AnalyticsScreen.js';
+import DashboardScreen from '../screens/dashboard/DashboardScreen';
 import SettingsScreen from '../screens/settings/SettingsScreen.js';
 import DebugScreen from '../screens/auth/DebugScreen';
 
@@ -56,7 +57,8 @@ function AnalysisStackNavigator() {
         headerShown: false,
       }}
     >
-      <Stack.Screen name="AnalysisMain" component={AnalyticsScreen} />
+      <Stack.Screen name="AnalysisMain" component={DashboardScreen} />
+      <Stack.Screen name="AnalyticsLegacy" component={AnalyticsScreen} />
       <Stack.Screen name="DiaryDetail" component={DiaryDetailScreen} />
     </Stack.Navigator>
   );

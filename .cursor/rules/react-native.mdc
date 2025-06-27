@@ -1,0 +1,242 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# React Native 개발 가이드
+
+## **컴포넌트 작성 패턴**
+
+### **함수형 컴포넌트 우선**
+```typescript
+// ✅ DO: 함수형 컴포넌트 사용
+import React from 'react';
+import { View, Text, StyleSheet } from 'react-native';
+
+interface Props {
+  title: string;
+  subtitle?: string;
+}
+
+const MyComponent: React.FC<Props> = ({ title, subtitle }) => {
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>{title}</Text>
+      {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+    </View>
+  );
+};
+
+// ❌ DON'T: 클래스 컴포넌트 사용 지양
+class MyComponent extends React.Component { }
+```
+
+### **StyleSheet 사용 원칙**
+```typescript
+// ✅ DO: StyleSheet.create 사용
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+});
+
+// ❌ DON'T: 인라인 스타일 과용
+<View style={{ flex: 1, backgroundColor: '#fff' }} />
+```
+
+## **네비게이션 패턴**
+
+### **타입 안전한 네비게이션**
+- [navigation.ts](mdc:src/types/navigation.ts)에서 스크린 파라미터 타입 정의
+- 모든 네비게이션 prop에 타입 지정
+
+```typescript
+// 네비게이션 타입 사용 예시
+import { NavigationProp } from '@react-navigation/native';
+import { RootStackParamList } from '../types/navigation';
+
+interface Props {
+  navigation: NavigationProp<RootStackParamList, 'DiaryDetail'>;
+}
+
+const DiaryDetailScreen: React.FC<Props> = ({ navigation }) => {
+  const handleBack = () => {
+    navigation.goBack();
+  };
+  
+  return (
+    // UI 컴포넌트
+  );
+};
+```
+
+### **네비게이션 구조**
+- [AppNavigator.tsx](mdc:src/navigation/AppNavigator.tsx): 메인 네비게이션 컨테이너
+- [AuthNavigator.tsx](mdc:src/navigation/AuthNavigator.tsx): 인증 관련 네비게이션
+- [TabNavigator.tsx](mdc:src/navigation/TabNavigator.tsx): 탭 기반 네비게이션
+
+## **상태 관리 패턴**
+
+### **useState 사용**
+```typescript
+// ✅ DO: 명확한 초기값과 타입 지정
+const [isLoading, setIsLoading] = useState<boolean>(false);
+const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>([]);
+
+// ✅ DO: 관련 상태는 객체로 그룹화
+const [formData, setFormData] = useState({
+  title: '',
+  content: '',
+  emotion: '',
+});
+```
+
+### **useEffect 사용**
+```typescript
+// ✅ DO: 의존성 배열 명시
+useEffect(() => {
+  fetchDiaryEntries();
+}, [userId]);
+
+// ✅ DO: 클린업 함수 제공
+useEffect(() => {
+  const subscription = eventEmitter.addListener('event', handler);
+  return () => subscription.remove();
+}, []);
+```
+
+## **에러 처리 패턴**
+
+### **try-catch 블록**
+```typescript
+// ✅ DO: 비동기 작업에 에러 처리 추가
+const handleSaveDiary = async () => {
+  try {
+    setIsLoading(true);
+    await diaryService.saveDiary(diaryData);
+    showAlert('저장되었습니다', 'success');
+  } catch (error) {
+    console.error('일기 저장 실패:', error);
+    showAlert('저장에 실패했습니다', 'error');
+  } finally {
+    setIsLoading(false);
+  }
+};
+```
+
+### **조건부 렌더링**
+```typescript
+// ✅ DO: 로딩 상태 및 에러 상태 처리
+if (isLoading) {
+  return <LoadingComponent />;
+}
+
+if (error) {
+  return <ErrorComponent message={error.message} />;
+}
+
+return <MainContent />;
+```
+
+## **성능 최적화**
+
+### **useMemo와 useCallback 사용**
+```typescript
+// ✅ DO: 비싼 계산은 useMemo로 메모이제이션
+const sortedEntries = useMemo(() => {
+  return diaryEntries.sort((a, b) => 
+    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+}, [diaryEntries]);
+
+// ✅ DO: 콜백 함수는 useCallback으로 최적화
+const handlePress = useCallback((id: string) => {
+  navigation.navigate('DiaryDetail', { id });
+}, [navigation]);
+```
+
+### **FlatList 최적화**
+```typescript
+// ✅ DO: FlatList에 최적화 props 추가
+<FlatList
+  data={diaryEntries}
+  keyExtractor={(item) => item.id}
+  renderItem={renderDiaryItem}
+  getItemLayout={(data, index) => ({
+    length: ITEM_HEIGHT,
+    offset: ITEM_HEIGHT * index,
+    index,
+  })}
+  removeClippedSubviews={true}
+  maxToRenderPerBatch={10}
+  windowSize={10}
+/>
+```
+
+## **접근성 (Accessibility)**
+
+### **접근성 속성 추가**
+```typescript
+// ✅ DO: 접근성 레이블 및 힌트 제공
+<TouchableOpacity
+  accessibilityLabel="일기 작성 버튼"
+  accessibilityHint="새로운 일기를 작성합니다"
+  accessibilityRole="button"
+  onPress={handleWriteDiary}
+>
+  <Text>일기 쓰기</Text>
+</TouchableOpacity>
+```
+
+## **플랫폼별 처리**
+
+### **Platform API 사용**
+```typescript
+import { Platform } from 'react-native';
+
+// ✅ DO: 플랫폼별 스타일 분기
+const styles = StyleSheet.create({
+  container: {
+    paddingTop: Platform.OS === 'ios' ? 44 : 24,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
+  },
+});
+```
+
+## **디버깅 및 개발 도구**
+
+### **개발 환경에서만 실행되는 코드**
+```typescript
+// ✅ DO: __DEV__ 플래그 사용
+if (__DEV__) {
+  console.log('개발 환경에서만 출력되는 로그');
+}
+
+// ✅ DO: 디버그 스크린 활용
+// [DebugScreen.tsx](mdc:src/screens/auth/DebugScreen.tsx) 참조
+```
+
+## **코드 품질 체크리스트**
+1. **타입 안전성**: 모든 props와 state에 TypeScript 타입 지정
+2. **메모리 누수 방지**: useEffect 클린업 함수 제공
+3. **에러 처리**: try-catch 블록으로 비동기 작업 에러 처리
+4. **성능 최적화**: 적절한 메모이제이션 적용
+5. **접근성**: 중요한 UI 요소에 접근성 속성 추가
+6. **플랫폼 호환성**: iOS/Android 플랫폼별 차이점 고려
+
