@@ -16,6 +16,7 @@ export default {
     },
     ios: {
       supportsTablet: true,
+      bundleIdentifier: "com.anonymous.mindmirrorapp",
       infoPlist: {
         NSAppTransportSecurity: {
           NSAllowsArbitraryLoads: false,
