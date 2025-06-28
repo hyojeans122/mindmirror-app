@@ -11,6 +11,7 @@ import {
   Platform,
 } from 'react-native';
 import { signIn, signInWithOAuth } from '../../services/auth';
+import AppleSignInButton from '../../components/auth/AppleSignInButton';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 interface Props {
@@ -58,6 +59,16 @@ export default function LoginScreen({ navigation }: Props) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleAppleLoginSuccess = (user: any, session: any): void => {
+    console.log('✅ Apple 로그인 성공:', { user, session });
+    Alert.alert('Apple 로그인 성공', '환영합니다!');
+  };
+
+  const handleAppleLoginError = (error: any): void => {
+    console.error('❌ Apple 로그인 실패:', error);
+    // AppleSignInButton에서 이미 에러 처리를 하므로 여기서는 로그만 기록
   };
 
   return (
@@ -109,6 +120,13 @@ export default function LoginScreen({ navigation }: Props) {
               Google로 로그인
             </Text>
           </TouchableOpacity>
+
+          <AppleSignInButton
+            onSuccess={handleAppleLoginSuccess}
+            onError={handleAppleLoginError}
+            onLoading={setLoading}
+            style={styles.appleButton}
+          />
         </View>
 
         <View style={styles.footer}>
@@ -182,6 +200,9 @@ const styles = StyleSheet.create({
   },
   googleButtonText: {
     color: '#333',
+  },
+  appleButton: {
+    marginVertical: 8,
   },
   footer: {
     flexDirection: 'row',

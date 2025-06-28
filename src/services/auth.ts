@@ -1,7 +1,9 @@
 import { supabase } from './supabase';
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 // React Native 환경에서 웹 브라우저 설정
 WebBrowser.maybeCompleteAuthSession();
@@ -193,6 +195,111 @@ export const signInWithOAuth = async (provider: 'google' | 'apple') => {
       message: translateAuthError(error.message) || `${provider} 로그인 중 오류가 발생했습니다.`,
       status: error.status,
     } as AuthError;
+  }
+};
+
+// Apple Sign-In (iOS 전용)
+export const signInWithApple = async () => {
+  try {
+    // iOS에서만 Apple Sign-In 사용 가능
+    if (Platform.OS !== 'ios') {
+      throw new Error('Apple Sign-In은 iOS에서만 사용할 수 있습니다.');
+    }
+
+    // Apple Sign-In 사용 가능 여부 확인
+    const isAvailable = await AppleAuthentication.isAvailableAsync();
+    if (!isAvailable) {
+      throw new Error('이 기기에서는 Apple Sign-In을 사용할 수 없습니다.');
+    }
+
+    secureLog('info', 'Apple Sign-In 시작');
+
+    // Apple 인증 요청
+    const credential = await AppleAuthentication.signInAsync({
+      requestedScopes: [
+        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+        AppleAuthentication.AppleAuthenticationScope.EMAIL,
+      ],
+    });
+
+    secureLog('info', 'Apple 인증 완료', { 
+      user: credential.user,
+      email: credential.email 
+    });
+
+    // Supabase에서 Apple ID 토큰으로 인증
+    const { data, error } = await supabase.auth.signInWithIdToken({
+      provider: 'apple',
+      token: credential.identityToken!,
+    });
+
+    if (error) {
+      secureLog('error', 'Supabase Apple 인증 실패', { error: error.message });
+      throw error;
+    }
+
+    // 프로필 정보가 있는 경우 저장 (최초 로그인 시에만)
+    if (data.user && credential.fullName) {
+      const fullName = [
+        credential.fullName.givenName,
+        credential.fullName.familyName
+      ].filter(Boolean).join(' ');
+
+      if (fullName) {
+        try {
+          const { error: profileError } = await supabase
+            .from('profiles')
+            .upsert({
+              id: data.user.id,
+              full_name: fullName,
+              email: credential.email || data.user.email,
+              updated_at: new Date().toISOString(),
+            }, {
+              onConflict: 'id'
+            });
+
+          if (profileError) {
+            secureLog('warn', 'Apple 프로필 저장 실패', { error: profileError.message });
+          } else {
+            secureLog('info', 'Apple 프로필 저장 성공', { userId: data.user.id });
+          }
+        } catch (profileError: any) {
+          secureLog('warn', 'Apple 프로필 저장 예외', { error: profileError.message });
+        }
+      }
+    }
+
+    secureLog('info', 'Apple Sign-In 성공', { userId: data.user?.id });
+    return { user: data.user, session: data.session };
+
+  } catch (error: any) {
+    // 사용자가 취소한 경우
+    if (error.code === 'ERR_REQUEST_CANCELED') {
+      secureLog('info', 'Apple Sign-In 사용자 취소');
+      throw {
+        message: 'Apple 로그인이 취소되었습니다.',
+        status: 'USER_CANCELLED',
+      } as AuthError;
+    }
+
+    secureLog('error', 'Apple Sign-In 실패', { error: error.message });
+    throw {
+      message: translateAuthError(error.message) || 'Apple 로그인 중 오류가 발생했습니다.',
+      status: error.status,
+    } as AuthError;
+  }
+};
+
+// Apple Sign-In 사용 가능 여부 확인
+export const isAppleSignInAvailable = async (): Promise<boolean> => {
+  try {
+    if (Platform.OS !== 'ios') {
+      return false;
+    }
+    return await AppleAuthentication.isAvailableAsync();
+  } catch (error) {
+    secureLog('error', 'Apple Sign-In 사용 가능 여부 확인 실패', { error });
+    return false;
   }
 };
 

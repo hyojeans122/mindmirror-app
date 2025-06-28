@@ -11,6 +11,7 @@ import {
   Platform,
 } from 'react-native';
 import { signUp } from '../../services/auth';
+import AppleSignInButton from '../../components/auth/AppleSignInButton';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 interface Props {
@@ -70,6 +71,16 @@ export default function SignupScreen({ navigation }: Props) {
     }
   };
 
+  const handleAppleSignupSuccess = (user: any, session: any): void => {
+    console.log('✅ Apple 회원가입 성공:', { user, session });
+    Alert.alert('Apple 회원가입 성공', '환영합니다!');
+  };
+
+  const handleAppleSignupError = (error: any): void => {
+    console.error('❌ Apple 회원가입 실패:', error);
+    // AppleSignInButton에서 이미 에러 처리를 하므로 여기서는 로그만 기록
+  };
+
   return (
     <KeyboardAvoidingView 
       style={styles.container}
@@ -125,6 +136,17 @@ export default function SignupScreen({ navigation }: Props) {
               {loading ? '가입 중...' : '회원가입'}
             </Text>
           </TouchableOpacity>
+
+          <View style={styles.divider}>
+            <Text style={styles.dividerText}>또는</Text>
+          </View>
+
+          <AppleSignInButton
+            onSuccess={handleAppleSignupSuccess}
+            onError={handleAppleSignupError}
+            onLoading={setLoading}
+            style={styles.appleButton}
+          />
         </View>
 
         <View style={styles.footer}>
@@ -190,6 +212,19 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     color: 'white',
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 20,
+  },
+  dividerText: {
+    color: '#666',
+    fontSize: 14,
+    paddingHorizontal: 10,
+  },
+  appleButton: {
+    marginVertical: 8,
   },
   footer: {
     flexDirection: 'row',
