@@ -3,3 +3,439 @@ description:
 globs:
 alwaysApply: false
 ---
+# AI 서비스 개발 가이드
+
+## **AI 서비스 구조**
+
+### **서비스 분리 패턴**
+- [aiService.ts](mdc:src/services/aiService.ts): 기본 AI API 호출 로직
+- [aiAnalysisService.ts](mdc:src/services/aiAnalysisService.ts): 감정 분석 전용 서비스
+- [emotionAnalytics.ts](mdc:src/services/emotionAnalytics.ts): 감정 데이터 분석 및 처리
+
+```typescript
+// ✅ DO: 서비스별 책임 분리
+// aiService.ts - 기본 AI API 래퍼
+export class AIService {
+  private apiKey: string;
+  private baseUrl: string;
+
+  constructor(apiKey: string, baseUrl: string) {
+    this.apiKey = apiKey;
+    this.baseUrl = baseUrl;
+  }
+
+  async generateCompletion(prompt: string, options?: AIOptions): Promise<AIResponse> {
+    // AI API 호출 로직
+  }
+}
+
+// aiAnalysisService.ts - 일기 분석 전용
+export class DiaryAnalysisService {
+  constructor(private aiService: AIService) {}
+
+  async analyzeDiaryEntry(content: string): Promise<EmotionAnalysisResult> {
+    // 일기 감정 분석 로직
+  }
+
+  async generateMoodSuggestions(recentEntries: DiaryEntry[]): Promise<MoodSuggestion[]> {
+    // 기분 개선 제안 생성
+  }
+}
+```
+
+## **감정 분석 패턴**
+
+### **감정 점수 계산**
+```typescript
+// ✅ DO: 정규화된 감정 점수 반환
+interface EmotionScores {
+  joy: number;        // 0-1 범위
+  sadness: number;    // 0-1 범위
+  anger: number;      // 0-1 범위
+  fear: number;       // 0-1 범위
+  surprise: number;   // 0-1 범위
+}
+
+interface EmotionAnalysisResult {
+  emotions: EmotionScores;
+  dominantEmotion: keyof EmotionScores;
+  intensity: number;              // 전체적인 감정 강도 0-1
+  keywords: string[];            // 추출된 키워드들
+  sentiment: 'positive' | 'negative' | 'neutral';
+  confidence: number;            // 분석 신뢰도 0-1
+}
+
+export const analyzeEmotion = async (text: string): Promise<EmotionAnalysisResult> => {
+  try {
+    const response = await aiService.analyze({
+      text,
+      analysisType: 'emotion',
+      returnFormat: 'detailed'
+    });
+
+    // AI 응답을 정규화된 형태로 변환
+    return normalizeEmotionResponse(response);
+  } catch (error) {
+    console.error('감정 분석 실패:', error);
+    throw new AnalysisError('감정 분석 중 오류가 발생했습니다.');
+  }
+};
+```
+
+### **트렌드 분석**
+```typescript
+// ✅ DO: 시계열 감정 데이터 분석
+interface MoodTrend {
+  period: '7days' | '30days' | '3months';
+  trend: 'improving' | 'declining' | 'stable';
+  averageScores: EmotionScores;
+  changeRate: number;           // 변화율 (-1 ~ 1)
+  significantEvents: Array<{
+    date: string;
+    emotion: keyof EmotionScores;
+    intensity: number;
+    trigger?: string;
+  }>;
+}
+
+export const analyzeMoodTrend = async (
+  diaryEntries: DiaryEntry[],
+  period: MoodTrend['period']
+): Promise<MoodTrend> => {
+  // 기간별 데이터 필터링
+  const filteredEntries = filterEntriesByPeriod(diaryEntries, period);
+  
+  // 각 일기의 감정 점수 계산
+  const emotionData = await Promise.all(
+    filteredEntries.map(async entry => ({
+      date: entry.createdAt,
+      emotions: await analyzeEmotion(entry.content),
+    }))
+  );
+
+  // 트렌드 계산 로직
+  return calculateMoodTrend(emotionData, period);
+};
+```
+
+## **AI 프롬프트 관리**
+
+### **프롬프트 템플릿 패턴**
+```typescript
+// ✅ DO: 구조화된 프롬프트 관리
+export class PromptTemplates {
+  static readonly EMOTION_ANALYSIS = `
+    다음 일기 내용을 분석하여 감정을 파악해주세요:
+
+    일기 내용: {content}
+
+    분석 결과를 다음 JSON 형식으로 반환해주세요:
+    {
+      "emotions": {
+        "joy": 0.0,
+        "sadness": 0.0,
+        "anger": 0.0,
+        "fear": 0.0,
+        "surprise": 0.0
+      },
+      "dominantEmotion": "joy",
+      "intensity": 0.0,
+      "keywords": ["keyword1", "keyword2"],
+      "sentiment": "positive"
+    }
+  `;
+
+  static readonly MOOD_SUGGESTION = `
+    사용자의 최근 감정 상태를 바탕으로 기분 개선 제안을 해주세요:
+
+    최근 감정 데이터: {recentEmotions}
+    주요 감정: {dominantEmotion}
+    평균 강도: {averageIntensity}
+
+    다음 JSON 형식으로 개인화된 제안을 해주세요:
+    {
+      "suggestions": [
+        {
+          "type": "activity",
+          "title": "제안 제목",
+          "description": "구체적인 설명",
+          "difficulty": "easy|medium|hard",
+          "estimatedTime": "15분"
+        }
+      ],
+      "motivation": "격려 메시지"
+    }
+  `;
+
+  static buildPrompt(template: string, variables: Record<string, any>): string {
+    return template.replace(/\{(\w+)\}/g, (match, key) => {
+      return variables[key] ?? match;
+    });
+  }
+}
+```
+
+### **API 호출 최적화**
+```typescript
+// ✅ DO: 배치 처리와 캐싱 활용
+export class OptimizedAIService {
+  private cache = new Map<string, { data: any; timestamp: number }>();
+  private readonly CACHE_TTL = 30 * 60 * 1000; // 30분
+
+  async batchAnalyze(entries: DiaryEntry[]): Promise<EmotionAnalysisResult[]> {
+    // 캐시 확인
+    const uncachedEntries = entries.filter(entry => !this.getCachedResult(entry.id));
+    
+    if (uncachedEntries.length === 0) {
+      return entries.map(entry => this.getCachedResult(entry.id)!);
+    }
+
+    // 배치로 분석 요청
+    const batchPrompt = this.buildBatchPrompt(uncachedEntries);
+    const results = await this.aiService.batchAnalyze(batchPrompt);
+
+    // 결과 캐싱
+    results.forEach((result, index) => {
+      this.setCachedResult(uncachedEntries[index].id, result);
+    });
+
+    return this.combineResults(entries, results);
+  }
+
+  private getCachedResult(entryId: string): EmotionAnalysisResult | null {
+    const cached = this.cache.get(entryId);
+    if (cached && Date.now() - cached.timestamp < this.CACHE_TTL) {
+      return cached.data;
+    }
+    return null;
+  }
+
+  private setCachedResult(entryId: string, result: EmotionAnalysisResult): void {
+    this.cache.set(entryId, {
+      data: result,
+      timestamp: Date.now()
+    });
+  }
+}
+```
+
+## **에러 처리 및 폴백**
+
+### **AI 서비스 에러 처리**
+```typescript
+// ✅ DO: 구체적인 AI 에러 타입 정의
+export class AIServiceError extends Error {
+  constructor(
+    message: string,
+    public code: AIErrorCode,
+    public retryable: boolean = false
+  ) {
+    super(message);
+    this.name = 'AIServiceError';
+  }
+}
+
+export enum AIErrorCode {
+  RATE_LIMIT = 'RATE_LIMIT',
+  INVALID_API_KEY = 'INVALID_API_KEY',
+  NETWORK_ERROR = 'NETWORK_ERROR',
+  PARSING_ERROR = 'PARSING_ERROR',
+  QUOTA_EXCEEDED = 'QUOTA_EXCEEDED'
+}
+
+// ✅ DO: 재시도 로직과 폴백 제공
+export const analyzeWithFallback = async (
+  content: string,
+  maxRetries: number = 3
+): Promise<EmotionAnalysisResult> => {
+  let lastError: Error;
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      return await analyzeEmotion(content);
+    } catch (error) {
+      lastError = error as Error;
+      
+      if (error instanceof AIServiceError && !error.retryable) {
+        break; // 재시도 불가능한 에러는 즉시 중단
+      }
+
+      if (attempt < maxRetries) {
+        const delay = Math.pow(2, attempt) * 1000; // 지수 백오프
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+  }
+
+  // 모든 재시도 실패 시 기본 분석 결과 반환
+  console.warn('AI 분석 실패, 기본 분석 사용:', lastError);
+  return getFallbackAnalysis(content);
+};
+
+const getFallbackAnalysis = (content: string): EmotionAnalysisResult => {
+  // 키워드 기반 간단한 감정 분석
+  const positiveWords = ['행복', '기쁨', '좋다', '즐거움'];
+  const negativeWords = ['슬픔', '화남', '걱정', '불안'];
+  
+  const hasPositive = positiveWords.some(word => content.includes(word));
+  const hasNegative = negativeWords.some(word => content.includes(word));
+
+  return {
+    emotions: {
+      joy: hasPositive ? 0.7 : 0.3,
+      sadness: hasNegative ? 0.7 : 0.2,
+      anger: 0.1,
+      fear: 0.1,
+      surprise: 0.1
+    },
+    dominantEmotion: hasPositive ? 'joy' : hasNegative ? 'sadness' : 'joy',
+    intensity: 0.5,
+    keywords: extractSimpleKeywords(content),
+    sentiment: hasPositive ? 'positive' : hasNegative ? 'negative' : 'neutral',
+    confidence: 0.3 // 낮은 신뢰도 표시
+  };
+};
+```
+
+## **데이터 프라이버시**
+
+### **개인정보 보호 패턴**
+```typescript
+// ✅ DO: 민감한 정보 필터링
+const sanitizeContent = (content: string): string => {
+  // 개인 식별 정보 마스킹
+  return content
+    .replace(/\b\d{3}-\d{4}-\d{4}\b/g, '[전화번호]')
+    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g, '[이메일]')
+    .replace(/\b\d{6}-\d{7}\b/g, '[주민번호]');
+};
+
+export const secureAnalyze = async (content: string): Promise<EmotionAnalysisResult> => {
+  // 개인정보 제거 후 분석
+  const sanitizedContent = sanitizeContent(content);
+  
+  const result = await analyzeEmotion(sanitizedContent);
+  
+  // 분석 로그에는 원본 내용 저장하지 않음
+  console.log('감정 분석 완료', { 
+    resultSummary: result.sentiment,
+    confidence: result.confidence 
+  });
+  
+  return result;
+};
+```
+
+## **분석 결과 시각화**
+
+### **데이터 포맷팅**
+```typescript
+// ✅ DO: UI 친화적인 데이터 변환
+export const formatAnalysisForUI = (analysis: EmotionAnalysisResult) => {
+  return {
+    // 감정을 한국어로 변환
+    emotionLabels: {
+      joy: '기쁨',
+      sadness: '슬픔', 
+      anger: '분노',
+      fear: '불안',
+      surprise: '놀라움'
+    },
+    
+    // 퍼센트로 변환
+    emotionPercentages: Object.entries(analysis.emotions).map(([key, value]) => ({
+      emotion: key,
+      percentage: Math.round(value * 100),
+      color: getEmotionColor(key as keyof EmotionScores)
+    })),
+    
+    // 차트용 데이터
+    chartData: Object.entries(analysis.emotions).map(([key, value]) => ({
+      label: key,
+      value: value,
+      color: getEmotionColor(key as keyof EmotionScores)
+    })),
+    
+    // 신뢰도 표시
+    confidenceLevel: analysis.confidence > 0.8 ? 'high' : 
+                    analysis.confidence > 0.5 ? 'medium' : 'low'
+  };
+};
+
+const getEmotionColor = (emotion: keyof EmotionScores): string => {
+  const colors = {
+    joy: '#FFD700',      // 금색
+    sadness: '#4169E1',  // 파란색
+    anger: '#DC143C',    // 빨간색
+    fear: '#9932CC',     // 보라색
+    surprise: '#FF8C00'  // 주황색
+  };
+  return colors[emotion];
+};
+```
+
+## **성능 모니터링**
+
+### **AI 서비스 메트릭**
+```typescript
+// ✅ DO: AI 서비스 성능 추적
+export class AIMetrics {
+  private static metrics = {
+    totalRequests: 0,
+    successfulRequests: 0,
+    failedRequests: 0,
+    averageResponseTime: 0,
+    lastError: null as string | null
+  };
+
+  static recordRequest(duration: number, success: boolean, error?: string) {
+    this.metrics.totalRequests++;
+    
+    if (success) {
+      this.metrics.successfulRequests++;
+    } else {
+      this.metrics.failedRequests++;
+      this.metrics.lastError = error || 'Unknown error';
+    }
+
+    // 평균 응답 시간 계산
+    this.metrics.averageResponseTime = 
+      (this.metrics.averageResponseTime + duration) / 2;
+  }
+
+  static getSuccessRate(): number {
+    return this.metrics.totalRequests > 0 
+      ? this.metrics.successfulRequests / this.metrics.totalRequests 
+      : 0;
+  }
+
+  static getMetrics() {
+    return { ...this.metrics };
+  }
+}
+
+// 사용 예시
+export const monitoredAnalyze = async (content: string): Promise<EmotionAnalysisResult> => {
+  const startTime = Date.now();
+  
+  try {
+    const result = await analyzeEmotion(content);
+    const duration = Date.now() - startTime;
+    
+    AIMetrics.recordRequest(duration, true);
+    return result;
+  } catch (error) {
+    const duration = Date.now() - startTime;
+    AIMetrics.recordRequest(duration, false, error.message);
+    throw error;
+  }
+};
+```
+
+## **개발 모범 사례**
+1. **API 키 보안**: 환경 변수로 API 키 관리, 클라이언트에 노출 금지
+2. **응답 시간 최적화**: 배치 처리, 캐싱, 비동기 처리 활용
+3. **사용자 경험**: 로딩 상태, 진행률, 에러 메시지 제공
+4. **데이터 프라이버시**: 개인정보 마스킹, 최소한의 데이터만 전송
+5. **폴백 전략**: AI 서비스 실패 시 기본 분석 로직 제공
+6. **모니터링**: 성능 지표 추적, 에러율 모니터링

@@ -3,3 +3,238 @@ description:
 globs:
 alwaysApply: false
 ---
+# MindMirror TypeScript 개발 가이드
+
+## **타입 정의 원칙**
+
+### **명확한 인터페이스 정의**
+```typescript
+// ✅ DO: 구체적이고 명확한 타입 정의
+interface DiaryEntry {
+  id: string;
+  title: string;
+  content: string;
+  emotion: 'happy' | 'sad' | 'angry' | 'fearful' | 'surprised' | 'neutral';
+  userId: string;
+  createdAt: string;
+  updatedAt: string;
+  aiAnalysis?: EmotionAnalysisResult;
+}
+
+interface EmotionAnalysisResult {
+  emotions: {
+    joy: number;        // 0-1 범위
+    sadness: number;    // 0-1 범위
+    anger: number;      // 0-1 범위
+    fear: number;       // 0-1 범위
+    surprise: number;   // 0-1 범위
+  };
+  dominantEmotion: keyof EmotionAnalysisResult['emotions'];
+  intensity: number;
+  confidence: number;
+}
+
+// ❌ DON'T: 모호한 타입 사용
+interface Entry {
+  data: any;
+  info: object;
+}
+```
+
+### **네비게이션 타입 안전성**
+```typescript
+// ✅ DO: [navigation.ts](mdc:src/types/navigation.ts)에서 정의된 타입 사용
+import { NavigationProp, RouteProp } from '@react-navigation/native';
+import { RootStackParamList } from '../types/navigation';
+
+interface DiaryDetailScreenProps {
+  navigation: NavigationProp<RootStackParamList, 'DiaryDetail'>;
+  route: RouteProp<RootStackParamList, 'DiaryDetail'>;
+}
+
+const DiaryDetailScreen: React.FC<DiaryDetailScreenProps> = ({ navigation, route }) => {
+  const { diaryId } = route.params; // 타입 안전한 파라미터 접근
+  
+  const handleGoBack = () => {
+    navigation.goBack();
+  };
+};
+```
+
+## **서비스 레이어 타입**
+
+### **API 응답 타입**
+```typescript
+// ✅ DO: Supabase 응답을 위한 타입 정의
+interface SupabaseResponse<T> {
+  data: T | null;
+  error: Error | null;
+}
+
+interface ApiError {
+  message: string;
+  code?: string;
+  details?: string;
+}
+
+// 서비스 함수 타입 정의
+type DiaryServiceFunctions = {
+  getDiaryEntries: (userId: string) => Promise<DiaryEntry[]>;
+  createDiary: (diaryData: Omit<DiaryEntry, 'id' | 'createdAt' | 'updatedAt'>) => Promise<DiaryEntry>;
+  updateDiary: (id: string, updates: Partial<DiaryEntry>) => Promise<DiaryEntry>;
+  deleteDiary: (id: string) => Promise<void>;
+};
+```
+
+### **Hook 타입 정의**
+```typescript
+// ✅ DO: 커스텀 훅의 반환 타입 명시
+interface UseDiaryReturn {
+  diaryEntries: DiaryEntry[];
+  isLoading: boolean;
+  error: string | null;
+  createEntry: (entryData: Omit<DiaryEntry, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
+  updateEntry: (id: string, updates: Partial<DiaryEntry>) => Promise<void>;
+  deleteEntry: (id: string) => Promise<void>;
+  refreshEntries: () => Promise<void>;
+}
+
+export const useDiary = (userId: string): UseDiaryReturn => {
+  // 훅 구현
+};
+```
+
+## **컴포넌트 Props 타입**
+
+### **Props 인터페이스 정의**
+```typescript
+// ✅ DO: 컴포넌트별 Props 인터페이스 정의
+interface DiaryCardProps {
+  entry: DiaryEntry;
+  onPress: (entryId: string) => void;
+  onEdit?: (entry: DiaryEntry) => void;
+  onDelete?: (entryId: string) => void;
+  showActions?: boolean;
+}
+
+interface EmotionChartProps {
+  emotionData: EmotionAnalysisResult[];
+  period: '7days' | '30days' | '3months';
+  onPeriodChange: (period: EmotionChartProps['period']) => void;
+}
+
+// ✅ DO: 옵셔널 props 명확히 구분
+interface ButtonProps {
+  title: string;                    // 필수
+  onPress: () => void;             // 필수
+  disabled?: boolean;              // 옵셔널
+  variant?: 'primary' | 'secondary'; // 옵셔널
+  loading?: boolean;               // 옵셔널
+}
+```
+
+## **유틸리티 타입 활용**
+
+### **실용적인 유틸리티 타입**
+```typescript
+// ✅ DO: TypeScript 유틸리티 타입 활용
+type CreateDiaryRequest = Omit<DiaryEntry, 'id' | 'createdAt' | 'updatedAt'>;
+type UpdateDiaryRequest = Partial<Pick<DiaryEntry, 'title' | 'content' | 'emotion'>>;
+
+// 엄격한 타입 체크를 위한 브랜드 타입
+type UserId = string & { readonly brand: unique symbol };
+type DiaryId = string & { readonly brand: unique symbol };
+
+// 상수를 위한 타입
+const EMOTION_TYPES = ['happy', 'sad', 'angry', 'fearful', 'surprised', 'neutral'] as const;
+type EmotionType = typeof EMOTION_TYPES[number];
+```
+
+## **에러 처리 타입**
+
+### **구조화된 에러 타입**
+```typescript
+// ✅ DO: 에러 종류별 타입 정의
+class AuthenticationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AuthenticationError';
+  }
+}
+
+class NetworkError extends Error {
+  constructor(message: string, public statusCode?: number) {
+    super(message);
+    this.name = 'NetworkError';
+  }
+}
+
+class ValidationError extends Error {
+  constructor(message: string, public field?: string) {
+    super(message);
+    this.name = 'ValidationError';
+  }
+}
+
+// 에러 처리 타입 가드
+const isNetworkError = (error: unknown): error is NetworkError => {
+  return error instanceof NetworkError;
+};
+```
+
+## **제네릭 활용**
+
+### **재사용 가능한 제네릭 패턴**
+```typescript
+// ✅ DO: 제네릭을 활용한 재사용 가능한 타입
+interface ApiResponse<T> {
+  data: T;
+  success: boolean;
+  message?: string;
+}
+
+interface PaginatedResponse<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
+
+// 제네릭 훅 타입
+interface UseApiReturn<T> {
+  data: T | null;
+  loading: boolean;
+  error: string | null;
+  refetch: () => Promise<void>;
+}
+
+export const useApi = <T>(url: string): UseApiReturn<T> => {
+  // 구현
+};
+```
+
+## **타입 가드 및 검증**
+
+### **런타임 타입 검증**
+```typescript
+// ✅ DO: 타입 가드 함수 정의
+const isDiaryEntry = (obj: unknown): obj is DiaryEntry => {
+  return (
+    typeof obj === 'object' &&
+    obj !== null &&
+    typeof (obj as DiaryEntry).id === 'string' &&
+    typeof (obj as DiaryEntry).title === 'string' &&
+    typeof (obj as DiaryEntry).content === 'string' &&
+    EMOTION_TYPES.includes((obj as DiaryEntry).emotion as EmotionType)
+  );
+};
+
+// API 응답 검증
+const validateApiResponse = <T>(data: unknown, validator: (obj: unknown) => obj is T): T => {
+  if (!validator(data)) {
+    throw new ValidationError('Invalid API response format');
+  }
+  return data;
+};
+```
