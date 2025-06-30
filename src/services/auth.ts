@@ -4,6 +4,13 @@ import * as WebBrowser from 'expo-web-browser';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import { 
+  signInWithGoogle as googleSignIn, 
+  isGoogleSignInAvailable,
+  GoogleAuthError,
+  translateGoogleError 
+} from './googleAuth';
+import { signInWithGoogleSimple } from './simpleGoogleAuth';
 
 // React Native 환경에서 웹 브라우저 설정
 WebBrowser.maybeCompleteAuthSession();
@@ -172,25 +179,31 @@ export const signIn = async ({ email, password }: SignInData) => {
   }
 };
 
-// OAuth 로그인 (Google, Apple 등) - 임시로 단순화
+// OAuth 로그인 (Google, Apple 등) - 개선된 버전
 export const signInWithOAuth = async (provider: 'google' | 'apple') => {
   try {
     secureLog('info', `${provider} 로그인 시작`);
     
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider,
-    });
-
-    if (error) {
-      secureLog('error', `${provider} 로그인 실패`, { error: error.message });
-      throw error;
+    if (provider === 'google') {
+      // OAuth 2.0 정책 문제 해결을 위한 간단한 Google 인증 사용
+      return await signInWithGoogleSimple();
+    } else if (provider === 'apple') {
+      // 기존 Apple 인증 사용
+      return await signInWithApple();
+    } else {
+      throw new Error(`지원하지 않는 OAuth 제공자입니다: ${provider}`);
     }
-
-    // 모바일에서는 간단한 구현
-    secureLog('info', `${provider} 로그인 - URL 생성됨`);
-    return { url: data.url };
   } catch (error: any) {
-    secureLog('error', `${provider} 로그인 예외`, { error: error.message });
+    secureLog('error', `${provider} 로그인 실패`, { error: error.message });
+    
+    // Google 에러인 경우 번역된 메시지 사용
+    if (provider === 'google' && error.code) {
+      throw {
+        message: translateGoogleError(error as GoogleAuthError),
+        status: error.code,
+      } as AuthError;
+    }
+    
     throw {
       message: translateAuthError(error.message) || `${provider} 로그인 중 오류가 발생했습니다.`,
       status: error.status,
@@ -524,6 +537,21 @@ export const testSupabaseConnection = async () => {
     return true;
   } catch (error: any) {
     secureLog('error', 'Supabase 연결 테스트 실패', { error: error.message });
+    return false;
+  }
+};
+
+// OAuth 로그인 사용 가능 여부 확인
+export const isOAuthAvailable = async (provider: 'google' | 'apple'): Promise<boolean> => {
+  try {
+    if (provider === 'google') {
+      return isGoogleSignInAvailable();
+    } else if (provider === 'apple') {
+      return await isAppleSignInAvailable();
+    }
+    return false;
+  } catch (error) {
+    secureLog('error', `${provider} 사용 가능 여부 확인 실패`, { error });
     return false;
   }
 };
