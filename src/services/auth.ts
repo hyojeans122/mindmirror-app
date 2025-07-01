@@ -11,6 +11,7 @@ import {
   translateGoogleError 
 } from './googleAuth';
 import { signInWithGoogleSimple } from './simpleGoogleAuth';
+import { signInWithGoogleReliable } from './reliableGoogleAuth';
 
 // React Native 환경에서 웹 브라우저 설정
 WebBrowser.maybeCompleteAuthSession();
@@ -179,14 +180,14 @@ export const signIn = async ({ email, password }: SignInData) => {
   }
 };
 
-// OAuth 로그인 (Google, Apple 등) - 개선된 버전
+// OAuth 로그인 (Google, Apple 등) - 안정적인 버전
 export const signInWithOAuth = async (provider: 'google' | 'apple') => {
   try {
     secureLog('info', `${provider} 로그인 시작`);
     
     if (provider === 'google') {
-      // OAuth 2.0 정책 문제 해결을 위한 간단한 Google 인증 사용
-      return await signInWithGoogleSimple();
+      // 가장 안정적인 Google 인증 사용
+      return await signInWithGoogleReliable();
     } else if (provider === 'apple') {
       // 기존 Apple 인증 사용
       return await signInWithApple();

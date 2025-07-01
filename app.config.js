@@ -18,7 +18,17 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: process.env.EXPO_PUBLIC_IOS_BUNDLE_ID || "com.mindmirror.app",
+      associatedDomains: [
+        "applinks:auvlucrqmglxjuvagsvw.supabase.co",
+        "applinks:mindmirror-seven.vercel.app"
+      ],
       infoPlist: {
+        CFBundleURLTypes: [
+          {
+            CFBundleURLName: "mindmirror-auth",
+            CFBundleURLSchemes: ["mindmirror"]
+          }
+        ],
         NSAppTransportSecurity: {
           NSAllowsArbitraryLoads: false,
           NSExceptionDomains: {
@@ -28,6 +38,11 @@ export default {
               NSIncludesSubdomains: true
             },
             "openai.com": {
+              NSExceptionRequiresForwardSecrecy: false,
+              NSExceptionMinimumTLSVersion: "1.0",
+              NSIncludesSubdomains: true
+            },
+            "vercel.app": {
               NSExceptionRequiresForwardSecrecy: false,
               NSExceptionMinimumTLSVersion: "1.0",
               NSIncludesSubdomains: true
@@ -42,7 +57,30 @@ export default {
         backgroundColor: "#ffffff"
       },
       edgeToEdgeEnabled: true,
-      package: "com.anonymous.mindmirrorapp"
+      package: "com.anonymous.mindmirrorapp",
+      intentFilters: [
+        {
+          action: "VIEW",
+          autoVerify: true,
+          data: [
+            {
+              scheme: "mindmirror",
+              host: "*"
+            },
+            {
+              scheme: "https",
+              host: "auvlucrqmglxjuvagsvw.supabase.co",
+              pathPrefix: "/auth/v1/callback"
+            },
+            {
+              scheme: "https",
+              host: "mindmirror-seven.vercel.app",
+              pathPrefix: "/auth/callback"
+            }
+          ],
+          category: ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     web: {
       favicon: "./assets/favicon.png"

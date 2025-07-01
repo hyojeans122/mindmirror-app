@@ -1,14 +1,15 @@
 /**
  * 간단한 Google OAuth 구현 (Supabase 네이티브 사용)
- * OAuth 2.0 정책 위반 문제 해결용
+ * Deep Link를 통한 앱 복귀 지원
  */
 
 import { supabase } from './supabase';
 import { Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
+import { createDeepLinkUrl } from './deepLinkService';
 
 /**
- * Supabase 네이티브 Google OAuth 사용
+ * Supabase 네이티브 Google OAuth 사용 (Deep Link 지원)
  */
 export const signInWithGoogleSimple = async () => {
   try {
@@ -17,15 +18,20 @@ export const signInWithGoogleSimple = async () => {
     // 웹 브라우저 세션 완료 설정
     WebBrowser.maybeCompleteAuthSession();
 
+    // 플랫폼별 리디렉션 URL 설정
+    const redirectUrl = Platform.select({
+      ios: createDeepLinkUrl(),  // mindmirror://auth/callback
+      android: createDeepLinkUrl(),  // mindmirror://auth/callback
+      web: 'https://auvlucrqmglxjuvagsvw.supabase.co/auth/v1/callback',
+      default: createDeepLinkUrl()
+    });
+
+    console.log('🔐 [SIMPLE GOOGLE AUTH] 리디렉션 URL:', redirectUrl);
+
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: Platform.select({
-          ios: 'mindmirror://auth/callback',
-          android: 'mindmirror://auth/callback',
-          web: 'https://auvlucrqmglxjuvagsvw.supabase.co/auth/v1/callback',
-          default: 'https://auvlucrqmglxjuvagsvw.supabase.co/auth/v1/callback'
-        }),
+        redirectTo: redirectUrl,
         scopes: 'openid email profile', // 최소 권한
         queryParams: {
           access_type: 'online',
@@ -39,21 +45,33 @@ export const signInWithGoogleSimple = async () => {
       throw error;
     }
 
-    console.log('🔐 [SIMPLE GOOGLE AUTH] 성공');
+    console.log('🔐 [SIMPLE GOOGLE AUTH] OAuth URL 생성 성공');
     
     // 웹 브라우저 열기
     if (data.url) {
       const result = await WebBrowser.openBrowserAsync(data.url, {
         dismissButtonStyle: 'cancel',
         presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
-        controlsColor: '#4285f4'
+        controlsColor: '#4285f4',
+        showTitle: false,
+        enableBarCollapsing: false,
       });
       
       console.log('🔐 [SIMPLE GOOGLE AUTH] 브라우저 결과:', result.type);
-      return result;
+      
+      // 브라우저가 닫혔을 때의 처리
+      if (result.type === 'cancel') {
+        throw new Error('Google 로그인이 취소되었습니다.');
+      }
+      
+      // Deep Link로 처리될 것이므로 여기서는 브라우저 상태만 반환
+      return {
+        type: 'browser_opened',
+        message: 'Google 로그인 진행 중... 잠시 후 앱으로 돌아옵니다.'
+      };
     }
 
-    return data;
+    throw new Error('OAuth URL을 생성할 수 없습니다.');
   } catch (error: any) {
     console.error('🔐 [SIMPLE GOOGLE AUTH] 실패:', error.message);
     throw {
