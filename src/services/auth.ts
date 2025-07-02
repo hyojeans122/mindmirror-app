@@ -220,8 +220,16 @@ export const signInWithApple = async () => {
       throw new Error('Apple Sign-In은 iOS에서만 사용할 수 있습니다.');
     }
 
+    // 개발 환경 디버깅
+    secureLog('info', 'Apple Sign-In 환경 체크', {
+      platform: Platform.OS,
+      isDevice: Constants.isDevice
+    });
+
     // Apple Sign-In 사용 가능 여부 확인
     const isAvailable = await AppleAuthentication.isAvailableAsync();
+    secureLog('info', 'Apple Sign-In 사용 가능 여부', { isAvailable });
+    
     if (!isAvailable) {
       throw new Error('이 기기에서는 Apple Sign-In을 사용할 수 없습니다.');
     }
