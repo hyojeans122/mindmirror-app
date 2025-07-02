@@ -4,23 +4,30 @@
  */
 
 import { supabase } from './supabase';
+import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 
+// 웹 브라우저 세션 완료 설정
+WebBrowser.maybeCompleteAuthSession();
+
 /**
- * 안정적인 Google 로그인 (세션 폴링 방식)
+ * 안정적인 Google 로그인 (Expo AuthSession 방식)
  */
 export const signInWithGoogleReliable = async () => {
   try {
     console.log('🔐 [RELIABLE GOOGLE AUTH] 시작');
 
-    // 웹 브라우저 세션 완료 설정
-    WebBrowser.maybeCompleteAuthSession();
+    // ✅ aserf 계정 기반 프록시 URL 생성
+    const redirectUri = AuthSession.makeRedirectUri();
+    
+    console.log('🔐 [RELIABLE GOOGLE AUTH] Redirect URI:', redirectUri);
+    // 결과: https://auth.expo.io/@aserf/mindmirror-app
 
-    // Supabase OAuth 설정 (리디렉션 URL 명시)
+    // Supabase OAuth 설정 (올바른 redirectTo 사용)
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: 'https://mindmirror-seven.vercel.app/auth/callback',
+        redirectTo: redirectUri, // ✅ 핵심: Expo 프록시 URL 사용
         scopes: 'openid email profile',
         queryParams: {
           access_type: 'online',
@@ -30,7 +37,7 @@ export const signInWithGoogleReliable = async () => {
     });
 
     if (error) {
-      console.error('🔐 [RELIABLE GOOGLE AUTH] 에러:', error);
+      console.error('🔐 [RELIABLE GOOGLE AUTH] OAuth 에러:', error);
       throw error;
     }
 
@@ -40,70 +47,118 @@ export const signInWithGoogleReliable = async () => {
       throw new Error('OAuth URL을 생성할 수 없습니다.');
     }
 
-    // 브라우저 열기
-    console.log('🔐 [RELIABLE GOOGLE AUTH] 브라우저 열기');
-    const browserResult = await WebBrowser.openBrowserAsync(data.url, {
-      dismissButtonStyle: 'cancel',
-      presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
-      controlsColor: '#4285f4',
-      showTitle: false,
-      enableBarCollapsing: false,
-    });
+    // ✅ Expo AuthSession 방식으로 브라우저 열기
+    console.log('🔐 [RELIABLE GOOGLE AUTH] 브라우저 열기:', data.url);
+    const browserResult = await WebBrowser.openAuthSessionAsync(
+      data.url,
+      redirectUri
+    );
     
-    console.log('🔐 [RELIABLE GOOGLE AUTH] 브라우저 결과:', browserResult.type);
+    console.log('🔐 [RELIABLE GOOGLE AUTH] 브라우저 결과:', browserResult);
     
     // 사용자가 취소한 경우
     if (browserResult.type === 'cancel') {
-      throw new Error('Google 로그인이 취소되었습니다.');
-    }
-
-    // 브라우저가 닫힌 후 세션 확인
-    console.log('🔐 [RELIABLE GOOGLE AUTH] 세션 상태 확인 중...');
-    
-    // 잠깐 대기 후 세션 확인 (브라우저에서 로그인 처리 시간)
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    // 세션 상태 확인
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    
-    if (sessionError) {
-      console.error('🔐 [RELIABLE GOOGLE AUTH] 세션 확인 실패:', sessionError);
-      throw sessionError;
-    }
-
-    if (sessionData.session && sessionData.session.user) {
-      console.log('🔐 [RELIABLE GOOGLE AUTH] 로그인 성공:', sessionData.session.user.email);
-      
       return {
-        success: true,
-        user: sessionData.session.user,
-        session: sessionData.session,
-        message: '로그인 성공!'
+        success: false,
+        message: 'Google 로그인이 취소되었습니다.',
+        code: 'USER_CANCELLED'
       };
-    } else {
-      // 세션이 없으면 잠깐 더 기다려보기
-      console.log('🔐 [RELIABLE GOOGLE AUTH] 세션 대기 중...');
-      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+
+    // ✅ URL에서 토큰 추출 및 세션 설정
+    if (browserResult.type === 'success' && browserResult.url) {
+      console.log('🔐 [RELIABLE GOOGLE AUTH] 성공 URL 수신:', browserResult.url);
       
-      const { data: retrySessionData } = await supabase.auth.getSession();
+      // URL 파라미터에서 토큰 추출
+      const url = new URL(browserResult.url);
+      const access_token = url.searchParams.get('access_token');
+      const refresh_token = url.searchParams.get('refresh_token');
+      const error_param = url.searchParams.get('error');
       
-      if (retrySessionData.session && retrySessionData.session.user) {
-        console.log('🔐 [RELIABLE GOOGLE AUTH] 지연 로그인 성공:', retrySessionData.session.user.email);
+      if (error_param) {
+        throw new Error(`OAuth 에러: ${error_param}`);
+      }
+      
+      if (access_token && refresh_token) {
+        console.log('🔐 [RELIABLE GOOGLE AUTH] 토큰 추출 성공');
+        
+        // Supabase 세션 설정
+        const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
+          access_token,
+          refresh_token
+        });
+        
+        if (sessionError) {
+          console.error('🔐 [RELIABLE GOOGLE AUTH] 세션 설정 실패:', sessionError);
+          throw sessionError;
+        }
+        
+        console.log('🔐 [RELIABLE GOOGLE AUTH] 로그인 성공:', sessionData.user?.email);
         
         return {
           success: true,
-          user: retrySessionData.session.user,
-          session: retrySessionData.session,
+          user: sessionData.user,
+          session: sessionData.session,
           message: '로그인 성공!'
         };
-      } else {
-        throw new Error('로그인이 완료되지 않았습니다. 다시 시도해주세요.');
       }
     }
 
+    // ✅ Auth 상태 변경 리스너로 세션 대기 (fallback)
+    console.log('🔐 [RELIABLE GOOGLE AUTH] Auth 상태 변경 대기 중...');
+    
+         return new Promise((resolve) => {
+       let unsubscribe: (() => void) | null = null;
+       
+       const timeout = setTimeout(() => {
+         if (unsubscribe) unsubscribe();
+         resolve({
+           success: false,
+           message: '로그인 처리 시간이 초과되었습니다. 다시 시도해주세요.',
+           code: 'TIMEOUT'
+         });
+       }, 15000); // 15초 대기
+
+       // Auth 상태 변경 리스너
+       const { data: { subscription } } = supabase.auth.onAuthStateChange(
+         (event, session) => {
+           console.log('🔐 [RELIABLE GOOGLE AUTH] Auth 상태 변경:', event, session?.user?.email);
+           
+           if (event === 'SIGNED_IN' && session?.user) {
+             clearTimeout(timeout);
+             if (unsubscribe) unsubscribe();
+             resolve({
+               success: true,
+               user: session.user,
+               session: session,
+               message: '로그인 성공!'
+             });
+           }
+         }
+       );
+       
+       unsubscribe = subscription.unsubscribe;
+       
+       // 현재 세션 즉시 확인
+       supabase.auth.getSession().then(({ data: currentSession }) => {
+         if (currentSession.session?.user) {
+           clearTimeout(timeout);
+           if (unsubscribe) unsubscribe();
+           resolve({
+             success: true,
+             user: currentSession.session.user,
+             session: currentSession.session,
+             message: '로그인 성공!'
+           });
+         }
+       });
+     });
+
   } catch (error: any) {
     console.error('🔐 [RELIABLE GOOGLE AUTH] 실패:', error.message);
-    throw {
+    
+    return {
+      success: false,
       message: error.message || 'Google 로그인 중 오류가 발생했습니다.',
       code: 'RELIABLE_GOOGLE_ERROR'
     };

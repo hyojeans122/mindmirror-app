@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  Linking,
 } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { Alert } from '../../utils/alert';
@@ -47,6 +48,22 @@ export default function SettingsScreen() {
 
   const showComingSoon = (feature) => {
     Alert.alert('곧 출시', `${feature} 기능은 곧 추가될 예정입니다!`);
+  };
+
+  // 개인정보처리방침 링크 열기
+  const openPrivacyPolicy = async () => {
+    const url = 'https://zinleedot.github.io/mindmirror-privacy/';
+    try {
+      const supported = await Linking.canOpenURL(url);
+      if (supported) {
+        await Linking.openURL(url);
+      } else {
+        Alert.alert('오류', '링크를 열 수 없습니다.');
+      }
+    } catch (error) {
+      console.error('링크 열기 오류:', error);
+      Alert.alert('오류', '개인정보처리방침을 열 수 없습니다.');
+    }
   };
 
   return (
@@ -148,7 +165,7 @@ export default function SettingsScreen() {
 
           <TouchableOpacity 
             style={styles.settingItem}
-            onPress={() => showComingSoon('개인정보처리방침')}
+            onPress={openPrivacyPolicy}
           >
             <Text style={styles.settingLabel}>개인정보처리방침</Text>
             <Text style={styles.settingValue}>→</Text>

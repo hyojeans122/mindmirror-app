@@ -6,7 +6,7 @@ export default {
     slug: "mindmirror-app",
     version: "1.0.0",
     orientation: "portrait",
-    icon: "./assets/icon.png",
+    icon: "./assets/icon_mind.png",
     userInterfaceStyle: "light",
     newArchEnabled: true,
     scheme: "mindmirror",
@@ -27,6 +27,10 @@ export default {
           {
             CFBundleURLName: "mindmirror-auth",
             CFBundleURLSchemes: ["mindmirror"]
+          },
+          {
+            CFBundleURLName: "google-auth",
+            CFBundleURLSchemes: [process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || "your-ios-client-id"]
           }
         ],
         NSAppTransportSecurity: {
@@ -57,7 +61,7 @@ export default {
         backgroundColor: "#ffffff"
       },
       edgeToEdgeEnabled: true,
-      package: "com.anonymous.mindmirrorapp",
+      package: "com.mindmirror.app",
       intentFilters: [
         {
           action: "VIEW",
@@ -97,7 +101,7 @@ export default {
       EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
       EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
       eas: {
-        projectId: "your-project-id"
+        projectId: "4197f2d6-8538-47ae-a405-3c92f663868a"
       }
     }
   }

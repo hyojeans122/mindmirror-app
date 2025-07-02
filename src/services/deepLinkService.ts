@@ -1,6 +1,7 @@
 /**
  * Deep Link 핸들링 서비스
  * Google OAuth 완료 후 앱으로 복귀 처리
+ * Expo AuthSession + Supabase OAuth 지원
  */
 
 import * as Linking from 'expo-linking';
@@ -13,48 +14,90 @@ export const handleDeepLink = async (url: string) => {
   try {
     console.log('🔗 [DEEP LINK] URL 수신:', url);
 
-    // 앱 성공 콜백 처리 (웹에서 온 경우)
-    if (url.includes('mindmirror://auth/success')) {
-      console.log('🔗 [DEEP LINK] 웹에서 앱으로 리디렉션됨');
+    // ✅ Expo AuthSession 프록시 URL 처리 (@aserf/mindmirror-app)
+    if (url.includes('auth.expo.io') && url.includes('aserf/mindmirror-app')) {
+      console.log('🔗 [DEEP LINK] Expo AuthSession 프록시 URL 감지');
       
-      // Supabase 세션 확인
-      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-      
-      if (sessionError) {
-        console.error('🔗 [DEEP LINK] 세션 확인 실패:', sessionError);
+      // URL에서 토큰 추출
+      const urlObj = new URL(url);
+      const access_token = urlObj.searchParams.get('access_token');
+      const refresh_token = urlObj.searchParams.get('refresh_token');
+      const error = urlObj.searchParams.get('error');
+      const error_description = urlObj.searchParams.get('error_description');
+
+      if (error) {
+        console.error('🔗 [DEEP LINK] OAuth 에러:', error_description || error);
         return {
           success: false,
-          error: '세션 확인 중 오류가 발생했습니다.',
+          error: error_description || error,
         };
       }
 
-      if (sessionData.session && sessionData.session.user) {
-        console.log('🔗 [DEEP LINK] 웹 로그인 성공 확인:', sessionData.session.user.email);
+      if (access_token && refresh_token) {
+        console.log('🔗 [DEEP LINK] Expo 프록시에서 토큰 수신');
+        
+        // Supabase 세션 설정
+        const { data, error: sessionError } = await supabase.auth.setSession({
+          access_token,
+          refresh_token,
+        });
+
+        if (sessionError) {
+          console.error('🔗 [DEEP LINK] 세션 설정 실패:', sessionError);
+          return {
+            success: false,
+            error: '세션 설정 중 오류가 발생했습니다.',
+          };
+        }
+
+        console.log('🔗 [DEEP LINK] Expo 프록시 로그인 성공:', data.user?.email);
         return {
           success: true,
-          user: sessionData.session.user,
-          session: sessionData.session,
-          source: 'web_redirect'
+          user: data.user,
+          session: data.session,
+          source: 'expo_proxy'
         };
-      } else {
-        // 잠깐 더 기다려보기
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        const { data: retryData } = await supabase.auth.getSession();
+      }
+    }
+
+    // 기존 웹 리디렉션 처리 (fallback)
+    if (url.includes('mindmirror://auth/success')) {
+      console.log('🔗 [DEEP LINK] 웹에서 앱으로 리디렉션됨');
+      
+      // ✅ 세션 확인 재시도 로직 강화
+      const maxRetries = 5;
+      let retryCount = 0;
+      
+      while (retryCount < maxRetries) {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
         
-        if (retryData.session && retryData.session.user) {
+        if (sessionError) {
+          console.error('🔗 [DEEP LINK] 세션 확인 실패:', sessionError);
+          return {
+            success: false,
+            error: '세션 확인 중 오류가 발생했습니다.',
+          };
+        }
+
+        if (sessionData.session && sessionData.session.user) {
+          console.log('🔗 [DEEP LINK] 웹 로그인 성공 확인:', sessionData.session.user.email);
           return {
             success: true,
-            user: retryData.session.user,
-            session: retryData.session,
-            source: 'web_redirect_delayed'
+            user: sessionData.session.user,
+            session: sessionData.session,
+            source: 'web_redirect'
           };
         }
         
-        return {
-          success: false,
-          error: '웹에서 로그인이 완료되지 않았습니다.',
-        };
+        retryCount++;
+        console.log(`🔗 [DEEP LINK] 세션 확인 재시도 ${retryCount}/${maxRetries}`);
+        await new Promise(resolve => setTimeout(resolve, 1000));
       }
+      
+      return {
+        success: false,
+        error: '웹에서 로그인이 완료되지 않았습니다.',
+      };
     }
 
     // Universal Links 처리
@@ -70,7 +113,10 @@ export const handleDeepLink = async (url: string) => {
 
       if (error) {
         console.error('🔗 [DEEP LINK] OAuth 에러:', error_description || error);
-        throw new Error(error_description || error);
+        return {
+          success: false,
+          error: error_description || error,
+        };
       }
 
       if (access_token && refresh_token) {
@@ -84,7 +130,10 @@ export const handleDeepLink = async (url: string) => {
 
         if (sessionError) {
           console.error('🔗 [DEEP LINK] 세션 설정 실패:', sessionError);
-          throw sessionError;
+          return {
+            success: false,
+            error: '세션 설정 중 오류가 발생했습니다.',
+          };
         }
 
         console.log('🔗 [DEEP LINK] Universal Link 로그인 성공:', data.user?.email);
@@ -92,11 +141,12 @@ export const handleDeepLink = async (url: string) => {
           success: true,
           user: data.user,
           session: data.session,
+          source: 'universal_link'
         };
       }
     }
 
-    // URL 파싱
+    // URL 파싱 (기존 로직)
     const parsed = Linking.parse(url);
     console.log('🔗 [DEEP LINK] 파싱된 URL:', parsed);
 
@@ -106,7 +156,10 @@ export const handleDeepLink = async (url: string) => {
 
       if (error) {
         console.error('🔗 [DEEP LINK] OAuth 에러:', error_description || error);
-        throw new Error(error_description || error);
+        return {
+          success: false,
+          error: error_description || error,
+        };
       }
 
       if (access_token && refresh_token) {
@@ -120,7 +173,10 @@ export const handleDeepLink = async (url: string) => {
 
         if (sessionError) {
           console.error('🔗 [DEEP LINK] 세션 설정 실패:', sessionError);
-          throw sessionError;
+          return {
+            success: false,
+            error: '세션 설정 중 오류가 발생했습니다.',
+          };
         }
 
         console.log('🔗 [DEEP LINK] 로그인 성공:', data.user?.email);
@@ -128,6 +184,7 @@ export const handleDeepLink = async (url: string) => {
           success: true,
           user: data.user,
           session: data.session,
+          source: 'query_params'
         };
       }
     }
@@ -142,7 +199,10 @@ export const handleDeepLink = async (url: string) => {
       const error = params.get('error');
 
       if (error) {
-        throw new Error(params.get('error_description') || error);
+        return {
+          success: false,
+          error: params.get('error_description') || error,
+        };
       }
 
       if (access_token && refresh_token) {
@@ -153,12 +213,18 @@ export const handleDeepLink = async (url: string) => {
           refresh_token,
         });
 
-        if (sessionError) throw sessionError;
+        if (sessionError) {
+          return {
+            success: false,
+            error: '세션 설정 중 오류가 발생했습니다.',
+          };
+        }
 
         return {
           success: true,
           user: data.user,
           session: data.session,
+          source: 'fragment'
         };
       }
     }
