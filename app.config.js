@@ -23,6 +23,7 @@ export default {
         "applinks:mindmirror-seven.vercel.app"
       ],
       infoPlist: {
+        ITSAppUsesNonExemptEncryption: false,
         CFBundleURLTypes: [
           {
             CFBundleURLName: "mindmirror-auth",

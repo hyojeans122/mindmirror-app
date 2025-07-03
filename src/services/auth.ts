@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import { 
   signInWithGoogle as googleSignIn, 
   isGoogleSignInAvailable,
@@ -300,7 +301,6 @@ export const signInWithApple = async () => {
       secureLog('info', 'Apple Sign-In 사용자 취소');
       throw {
         message: 'Apple 로그인이 취소되었습니다.',
-        status: 'USER_CANCELLED',
       } as AuthError;
     }
 

@@ -82,25 +82,30 @@ export const signInWithGoogleReliable = async () => {
       if (access_token && refresh_token) {
         console.log('🔐 [RELIABLE GOOGLE AUTH] 토큰 추출 성공');
         
-        // Supabase 세션 설정
-        const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
-          access_token,
-          refresh_token
-        });
-        
-        if (sessionError) {
-          console.error('🔐 [RELIABLE GOOGLE AUTH] 세션 설정 실패:', sessionError);
-          throw sessionError;
+        try {
+          // Supabase 세션 설정
+          const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
+            access_token,
+            refresh_token
+          });
+          
+          if (sessionError) {
+            console.error('🔐 [RELIABLE GOOGLE AUTH] 세션 설정 실패:', sessionError);
+            throw sessionError;
+          }
+          
+          console.log('🔐 [RELIABLE GOOGLE AUTH] 로그인 성공:', sessionData.user?.email);
+          
+          return {
+            success: true,
+            user: sessionData.user,
+            session: sessionData.session,
+            message: '로그인 성공!'
+          };
+        } catch (sessionError: any) {
+          console.error('🔐 [RELIABLE GOOGLE AUTH] 세션 설정 예외:', sessionError);
+          // 세션 설정 실패 시 fallback으로 계속 진행
         }
-        
-        console.log('🔐 [RELIABLE GOOGLE AUTH] 로그인 성공:', sessionData.user?.email);
-        
-        return {
-          success: true,
-          user: sessionData.user,
-          session: sessionData.session,
-          message: '로그인 성공!'
-        };
       }
     }
 
@@ -117,7 +122,7 @@ export const signInWithGoogleReliable = async () => {
            message: '로그인 처리 시간이 초과되었습니다. 다시 시도해주세요.',
            code: 'TIMEOUT'
          });
-       }, 15000); // 15초 대기
+       }, 30000); // 30초로 연장
 
        // Auth 상태 변경 리스너
        const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -133,25 +138,55 @@ export const signInWithGoogleReliable = async () => {
                session: session,
                message: '로그인 성공!'
              });
+           } else if (event === 'TOKEN_REFRESHED' && session?.user) {
+             // 토큰 갱신도 성공으로 처리
+             clearTimeout(timeout);
+             if (unsubscribe) unsubscribe();
+             resolve({
+               success: true,
+               user: session.user,
+               session: session,
+               message: '로그인 성공!'
+             });
            }
          }
        );
        
        unsubscribe = subscription.unsubscribe;
        
-       // 현재 세션 즉시 확인
-       supabase.auth.getSession().then(({ data: currentSession }) => {
-         if (currentSession.session?.user) {
-           clearTimeout(timeout);
-           if (unsubscribe) unsubscribe();
-           resolve({
-             success: true,
-             user: currentSession.session.user,
-             session: currentSession.session,
-             message: '로그인 성공!'
-           });
+       // 현재 세션 즉시 확인 및 주기적 체크
+       const checkCurrentSession = async () => {
+         try {
+           const { data: currentSession } = await supabase.auth.getSession();
+           if (currentSession.session?.user) {
+             clearTimeout(timeout);
+             if (unsubscribe) unsubscribe();
+             resolve({
+               success: true,
+               user: currentSession.session.user,
+               session: currentSession.session,
+               message: '로그인 성공!'
+             });
+             return true;
+           }
+         } catch (error) {
+           console.log('🔐 [RELIABLE GOOGLE AUTH] 세션 확인 중 오류:', error);
          }
-       });
+         return false;
+       };
+       
+       // 즉시 확인
+       checkCurrentSession();
+       
+       // 2초마다 세션 확인 (최대 15회 = 30초)
+       let checkCount = 0;
+       const sessionCheckInterval = setInterval(async () => {
+         checkCount++;
+         const sessionFound = await checkCurrentSession();
+         if (sessionFound || checkCount >= 15) {
+           clearInterval(sessionCheckInterval);
+         }
+       }, 2000);
      });
 
   } catch (error: any) {
