@@ -66,6 +66,22 @@ export default function SettingsScreen() {
     }
   };
 
+  // 이용약관 링크 열기
+  const openTermsOfService = async () => {
+    const url = 'https://zinleedot.github.io/mindmirror-terms/';
+    try {
+      const supported = await Linking.canOpenURL(url);
+      if (supported) {
+        await Linking.openURL(url);
+      } else {
+        Alert.alert('오류', '링크를 열 수 없습니다.');
+      }
+    } catch (error) {
+      console.error('링크 열기 오류:', error);
+      Alert.alert('오류', '이용약관을 열 수 없습니다.');
+    }
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -157,7 +173,7 @@ export default function SettingsScreen() {
 
           <TouchableOpacity 
             style={styles.settingItem}
-            onPress={() => showComingSoon('이용약관')}
+            onPress={openTermsOfService}
           >
             <Text style={styles.settingLabel}>이용약관</Text>
             <Text style={styles.settingValue}>→</Text>
