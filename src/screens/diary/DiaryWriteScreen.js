@@ -24,9 +24,10 @@ export default function DiaryWriteScreen({ navigation, route }) {
   const [content, setContent] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-  // 일기 작성 완료 후 홈으로 이동
+  // 🔧 일기 작성 완료 후 홈으로 이동 (올바른 네비게이션)
   const navigateToHome = () => {
-    navigation.navigate('HomeMain');
+    // Home 탭으로 이동 (TabNavigator의 Home 탭)
+    navigation.navigate('Home');
   };
 
   // 일기 저장 - 새로운 커스텀 훅 사용

@@ -4,14 +4,11 @@ import * as WebBrowser from 'expo-web-browser';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import { 
-  signInWithGoogle as googleSignIn, 
-  isGoogleSignInAvailable,
-  GoogleAuthError,
-  translateGoogleError 
-} from './googleAuth';
-import { signInWithGoogleSimple } from './simpleGoogleAuth';
-import { signInWithGoogleReliable } from './reliableGoogleAuth';
+  signInWithGoogleReliable as googleSignIn, 
+  getReliableErrorMessage
+} from './reliableGoogleAuth';
 
 // React Native 환경에서 웹 브라우저 설정
 WebBrowser.maybeCompleteAuthSession();
@@ -180,14 +177,67 @@ export const signIn = async ({ email, password }: SignInData) => {
   }
 };
 
-// OAuth 로그인 (Google, Apple 등) - 안정적인 버전
+// OAuth 로그인 (Google, Apple 등) - 프로필 생성 포함 버전
 export const signInWithOAuth = async (provider: 'google' | 'apple') => {
   try {
     secureLog('info', `${provider} 로그인 시작`);
     
     if (provider === 'google') {
-      // 가장 안정적인 Google 인증 사용
-      return await signInWithGoogleReliable();
+      // ✅ 동작하던 Reliable Google 인증 사용
+      const result = await googleSignIn() as any;
+      
+      // reliableGoogleAuth 형태를 기존 형태로 변환
+      if (!result.success || !result.user || !result.session) {
+        throw new Error(result.message || 'Google 로그인에 실패했습니다.');
+      }
+      
+      // 프로필 생성 처리 (기존 로직 유지)
+      let userInfo = null;
+      let isNewUser = false;
+      
+      try {
+        // 프로필 존재 여부 확인
+        const { data: existingProfile } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('id', result.user.id)
+          .single();
+        
+        isNewUser = !existingProfile;
+        
+        if (isNewUser) {
+          // 새 사용자인 경우 프로필 생성
+          const { data: profileData, error: profileError } = await supabase
+            .from('profiles')
+            .insert({
+              id: result.user.id,
+              full_name: result.user.user_metadata?.full_name || result.user.user_metadata?.name,
+              email: result.user.email,
+              avatar_url: result.user.user_metadata?.avatar_url || result.user.user_metadata?.picture,
+              updated_at: new Date().toISOString(),
+            })
+            .select()
+            .single();
+          
+          if (profileError) {
+            secureLog('warn', 'Google 프로필 생성 실패', { error: profileError.message });
+          } else {
+            userInfo = profileData;
+            secureLog('info', 'Google 프로필 생성 성공', { userId: result.user.id });
+          }
+        }
+      } catch (profileError: any) {
+        secureLog('warn', 'Google 프로필 처리 예외', { error: profileError.message });
+      }
+      
+      return {
+        success: true,
+        user: result.user,
+        session: result.session,
+        userInfo,
+        isNewUser,
+        message: isNewUser ? '회원가입이 완료되었습니다!' : '로그인 성공!'
+      };
     } else if (provider === 'apple') {
       // 기존 Apple 인증 사용
       return await signInWithApple();
@@ -198,9 +248,9 @@ export const signInWithOAuth = async (provider: 'google' | 'apple') => {
     secureLog('error', `${provider} 로그인 실패`, { error: error.message });
     
     // Google 에러인 경우 번역된 메시지 사용
-    if (provider === 'google' && error.code) {
+    if (provider === 'google') {
       throw {
-        message: translateGoogleError(error as GoogleAuthError),
+        message: getReliableErrorMessage(error),
         status: error.code,
       } as AuthError;
     }
@@ -292,7 +342,7 @@ export const signInWithApple = async () => {
       secureLog('info', 'Apple Sign-In 사용자 취소');
       throw {
         message: 'Apple 로그인이 취소되었습니다.',
-        status: 'USER_CANCELLED',
+        status: 4001, // 사용자 취소 상태 코드
       } as AuthError;
     }
 
@@ -538,6 +588,19 @@ export const testSupabaseConnection = async () => {
     return true;
   } catch (error: any) {
     secureLog('error', 'Supabase 연결 테스트 실패', { error: error.message });
+    return false;
+  }
+};
+
+// Google 로그인 사용 가능 여부 확인 (간단한 버전)
+const isGoogleSignInAvailable = (): boolean => {
+  try {
+    // Google 클라이언트 ID가 설정되어 있으면 사용 가능으로 간주
+    const clientId = Constants.expoConfig?.extra?.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || 
+                     Constants.expoConfig?.extra?.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ||
+                     Constants.expoConfig?.extra?.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+    return !!clientId;
+  } catch (error) {
     return false;
   }
 };

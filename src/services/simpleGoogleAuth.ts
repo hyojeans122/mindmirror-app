@@ -1,82 +1,146 @@
 /**
- * 간단한 Google OAuth 구현 (Supabase 네이티브 사용)
- * Deep Link를 통한 앱 복귀 지원
+ * 단순하고 안정적인 Google OAuth 구현
+ * Production Ready Version
  */
 
-import { supabase } from './supabase';
-import { Platform } from 'react-native';
+import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
-import { createDeepLinkUrl } from './deepLinkService';
+import { Platform } from 'react-native';
+import Constants from 'expo-constants';
+import { supabase } from './supabase';
+
+WebBrowser.maybeCompleteAuthSession();
+
+// 환경 변수에서 Google 클라이언트 ID 가져오기
+const getGoogleClientId = (): string => {
+  const config = Constants.expoConfig?.extra;
+  
+  if (Platform.OS === 'ios') {
+    return config?.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || '';
+  } else if (Platform.OS === 'android') {
+    return config?.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || '';
+  } else {
+    return config?.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '';
+  }
+};
+
+// Google OAuth 설정
+const discovery = {
+  authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+  tokenEndpoint: 'https://oauth2.googleapis.com/token',
+  userInfoEndpoint: 'https://www.googleapis.com/oauth2/v2/userinfo',
+};
 
 /**
- * Supabase 네이티브 Google OAuth 사용 (Deep Link 지원)
+ * 간단한 Google 로그인 함수
  */
-export const signInWithGoogleSimple = async () => {
+export const simpleGoogleSignIn = async () => {
   try {
-    console.log('🔐 [SIMPLE GOOGLE AUTH] 시작');
+    const clientId = getGoogleClientId();
+    
+    if (!clientId) {
+      throw new Error('Google 클라이언트 ID가 설정되지 않았습니다.');
+    }
 
-    // 웹 브라우저 세션 완료 설정
-    WebBrowser.maybeCompleteAuthSession();
-
-    // 플랫폼별 리디렉션 URL 설정
-    const redirectUrl = Platform.select({
-      ios: createDeepLinkUrl(),  // mindmirror://auth/callback
-      android: createDeepLinkUrl(),  // mindmirror://auth/callback
-      web: 'https://auvlucrqmglxjuvagsvw.supabase.co/auth/v1/callback',
-      default: createDeepLinkUrl()
+    // 리다이렉트 URI 생성
+    const redirectUri = AuthSession.makeRedirectUri({
+      scheme: 'mindmirror',
     });
 
-    console.log('🔐 [SIMPLE GOOGLE AUTH] 리디렉션 URL:', redirectUrl);
+    console.log('🔍 [DEBUG] Redirect URI:', redirectUri);
 
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: redirectUrl,
-        scopes: 'openid email profile', // 최소 권한
-        queryParams: {
-          access_type: 'online',
-          prompt: 'select_account'
+    // 인증 요청 생성
+    const request = new AuthSession.AuthRequest({
+      clientId,
+      scopes: ['openid', 'profile', 'email'],
+      redirectUri,
+      responseType: AuthSession.ResponseType.Code,
+      codeChallenge: undefined, // PKCE 비활성화
+    });
+
+    // 인증 세션 시작
+    const result = await request.promptAsync(discovery);
+
+    console.log('🔍 [DEBUG] Auth Result:', result);
+
+    if (result.type === 'success') {
+      // 인증 코드로 토큰 교환
+      const tokenResponse = await AuthSession.exchangeCodeAsync(
+        {
+          clientId,
+          code: result.params.code,
+          redirectUri,
+        },
+        discovery
+      );
+
+      console.log('🔍 [DEBUG] Token Response:', tokenResponse);
+
+      // 사용자 정보 가져오기
+      const userInfoResponse = await fetch(discovery.userInfoEndpoint, {
+        headers: {
+          Authorization: `Bearer ${tokenResponse.accessToken}`,
+        },
+      });
+
+      const userInfo = await userInfoResponse.json();
+      console.log('🔍 [DEBUG] User Info:', userInfo);
+
+      // Supabase 로그인
+      const { data: authData, error: authError } = await supabase.auth.signInWithIdToken({
+        provider: 'google',
+        token: tokenResponse.idToken || tokenResponse.accessToken,
+      });
+
+      if (authError) {
+        console.error('Supabase 인증 오류:', authError);
+        throw authError;
+      }
+
+      // 프로필 저장
+      if (authData.user) {
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .upsert({
+            id: authData.user.id,
+            email: userInfo.email,
+            full_name: userInfo.name,
+            avatar_url: userInfo.picture,
+            updated_at: new Date().toISOString(),
+          });
+
+        if (profileError) {
+          console.warn('프로필 저장 오류:', profileError);
         }
       }
-    });
 
-    if (error) {
-      console.error('🔐 [SIMPLE GOOGLE AUTH] 에러:', error);
-      throw error;
-    }
-
-    console.log('🔐 [SIMPLE GOOGLE AUTH] OAuth URL 생성 성공');
-    
-    // 웹 브라우저 열기
-    if (data.url) {
-      const result = await WebBrowser.openBrowserAsync(data.url, {
-        dismissButtonStyle: 'cancel',
-        presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
-        controlsColor: '#4285f4',
-        showTitle: false,
-        enableBarCollapsing: false,
-      });
-      
-      console.log('🔐 [SIMPLE GOOGLE AUTH] 브라우저 결과:', result.type);
-      
-      // 브라우저가 닫혔을 때의 처리
-      if (result.type === 'cancel') {
-        throw new Error('Google 로그인이 취소되었습니다.');
-      }
-      
-      // Deep Link로 처리될 것이므로 여기서는 브라우저 상태만 반환
       return {
-        type: 'browser_opened',
-        message: 'Google 로그인 진행 중... 잠시 후 앱으로 돌아옵니다.'
+        user: authData.user,
+        session: authData.session,
+        userInfo,
+        isNewUser: !authData.user?.email_confirmed_at, // 새 사용자 판정
       };
+    } else {
+      throw new Error(`인증이 취소되었습니다: ${result.type}`);
     }
-
-    throw new Error('OAuth URL을 생성할 수 없습니다.');
-  } catch (error: any) {
-    console.error('🔐 [SIMPLE GOOGLE AUTH] 실패:', error.message);
-    throw {
-      message: error.message || 'Google 로그인 중 오류가 발생했습니다.',
-      code: 'SIMPLE_GOOGLE_ERROR'
-    };
+  } catch (error) {
+    console.error('Google 로그인 오류:', error);
+    throw error;
   }
+};
+
+/**
+ * 에러 메시지 번역
+ */
+export const getErrorMessage = (error: any): string => {
+  if (error.message?.includes('클라이언트 ID')) {
+    return '구글 로그인 설정에 문제가 있습니다. 앱을 다시 시작해주세요.';
+  }
+  if (error.message?.includes('취소')) {
+    return '로그인이 취소되었습니다.';
+  }
+  if (error.message?.includes('네트워크')) {
+    return '네트워크 연결을 확인해주세요.';
+  }
+  return '구글 로그인에 문제가 발생했습니다. 다시 시도해주세요.';
 };

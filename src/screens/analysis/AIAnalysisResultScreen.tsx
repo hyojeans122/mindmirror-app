@@ -41,9 +41,10 @@ export default function AIAnalysisResultScreen({ navigation, route }: Props) {
   const { analysisResult, diaryTitle } = route.params;
   const [showReflectionQuestions, setShowReflectionQuestions] = useState(false);
 
-  // AI 분석 완료 후 홈 화면으로 이동
+  // 🔧 AI 분석 완료 후 홈 화면으로 이동 (올바른 네비게이션)
   const handleComplete = () => {
-    navigation.navigate('HomeMain');
+    // Home 탭으로 이동 (TabNavigator의 Home 탭)
+    navigation.navigate('Home' as never);
   };
 
   if (!analysisResult) {

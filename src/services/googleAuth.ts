@@ -13,6 +13,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { supabase } from './supabase';
+import { setItem, removeItem, getItem } from '../utils/storage';
 
 // 웹 브라우저 세션 완료 처리
 WebBrowser.maybeCompleteAuthSession();
@@ -102,7 +103,6 @@ const secureLog = (level: 'info' | 'error' | 'warn', message: string, data?: any
 const makeRedirectUri = (): string => {
   return AuthSession.makeRedirectUri({
     scheme: 'mindmirror', // app.config.js의 scheme과 일치
-    useProxy: true, // Expo 프록시 사용
   });
 };
 
@@ -165,7 +165,7 @@ const fetchGoogleUserInfo = async (accessToken: string): Promise<GoogleUserInfo>
 };
 
 /**
- * Supabase에 프로필 저장/업데이트
+ * Supabase에 프로필 저장/업데이트 (개선된 버전)
  */
 const upsertUserProfile = async (
   userId: string, 
@@ -174,16 +174,30 @@ const upsertUserProfile = async (
   try {
     secureLog('info', '사용자 프로필 저장 시작', { userId });
 
-    // 기존 프로필 확인
-    const { data: existingProfile, error: fetchError } = await supabase
+    // 🔧 개선된 기존 프로필 확인 (multiple rows 문제 해결)
+    const { data: existingProfiles, error: fetchError } = await supabase
       .from('profiles')
       .select('id, created_at')
-      .eq('id', userId)
-      .single();
+      .eq('id', userId);
 
-    if (fetchError && fetchError.code !== 'PGRST116') { // PGRST116 = row not found
+    if (fetchError) {
       secureLog('error', '기존 프로필 조회 실패', { error: fetchError.message });
       throw fetchError;
+    }
+
+    // 🔧 Multiple profiles 처리
+    let existingProfile = null;
+    if (existingProfiles && existingProfiles.length > 0) {
+      existingProfile = existingProfiles[0]; // 첫 번째 프로필 사용
+      
+      // Multiple profiles 발견 시 로그 기록 (하지만 첫 번째 것 사용)
+      if (existingProfiles.length > 1) {
+        secureLog('warn', '중복 프로필 발견', { 
+          userId, 
+          count: existingProfiles.length,
+          action: 'using_first_profile'
+        });
+      }
     }
 
     const isNewUser = !existingProfile;
@@ -199,28 +213,72 @@ const upsertUserProfile = async (
       ...(isNewUser && { created_at: now }), // 신규 사용자인 경우에만 created_at 설정
     };
 
-    // 프로필 저장/업데이트
-    const { error: upsertError } = await supabase
-      .from('profiles')
-      .upsert(profileData, {
-        onConflict: 'id',
-        ignoreDuplicates: false,
-      });
+    // 🔧 재시도 로직이 포함된 프로필 저장/업데이트
+    const maxRetries = 3;
+    let retryCount = 0;
+    let lastError: any = null;
 
-    if (upsertError) {
-      secureLog('error', '프로필 저장 실패', { error: upsertError.message });
-      throw upsertError;
+    while (retryCount < maxRetries) {
+      try {
+        const { error: upsertError } = await supabase
+          .from('profiles')
+          .upsert(profileData, {
+            onConflict: 'id',
+            ignoreDuplicates: false,
+          });
+
+        if (upsertError) {
+          lastError = upsertError;
+          secureLog('warn', `프로필 저장 실패 (시도 ${retryCount + 1}/${maxRetries})`, { 
+            error: upsertError.message,
+            code: upsertError.code 
+          });
+          
+          // 재시도 가능한 오류인지 확인
+          if (upsertError.code === 'PGRST301' || upsertError.message.includes('timeout')) {
+            retryCount++;
+            if (retryCount < maxRetries) {
+              // 지수 백오프: 1초, 2초, 4초
+              const delay = Math.pow(2, retryCount) * 1000;
+              secureLog('info', `프로필 저장 재시도 대기 중...`, { delay });
+              await new Promise(resolve => setTimeout(resolve, delay));
+              continue;
+            }
+          }
+          throw upsertError;
+        }
+
+        // 성공한 경우
+        secureLog('info', '프로필 저장 완료', { 
+          userId, 
+          isNewUser,
+          fullName: userInfo.name,
+          retryCount: retryCount > 0 ? retryCount : 'first_attempt'
+        });
+
+        return { isNewUser };
+      } catch (retryError: any) {
+        lastError = retryError;
+        retryCount++;
+        
+        if (retryCount >= maxRetries) {
+          secureLog('error', '프로필 저장 최대 재시도 횟수 초과', { 
+            error: lastError.message,
+            retryCount 
+          });
+          throw lastError;
+        }
+      }
     }
 
-    secureLog('info', '프로필 저장 완료', { 
-      userId, 
-      isNewUser,
-      fullName: userInfo.name 
-    });
-
-    return { isNewUser };
+    // 이 지점에 도달하면 안 되지만, 안전장치
+    throw lastError || new Error('프로필 저장 중 알 수 없는 오류 발생');
   } catch (error: any) {
-    secureLog('error', '프로필 저장 과정에서 오류 발생', { error: error.message });
+    secureLog('error', '프로필 저장 과정에서 예상치 못한 오류 발생', { 
+      error: error.message,
+      stack: error.stack,
+      userId 
+    });
     throw error;
   }
 };
@@ -321,6 +379,9 @@ export const signInWithGoogle = async (): Promise<GoogleAuthResponse> => {
     // 9. 프로필 저장
     const { isNewUser } = await upsertUserProfile(authData.user.id, userInfo);
 
+    // 🔧 세션 데이터 저장 (AsyncStorage)
+    await saveSessionData(authData.user, authData.session);
+
     secureLog('info', 'Google 로그인 전체 과정 완료', { 
       userId: authData.user.id,
       isNewUser 
@@ -388,6 +449,120 @@ export const getGoogleConfig = () => {
     redirectUri: makeRedirectUri(),
     scopes: GOOGLE_CONFIG.scopes,
   };
+};
+
+/**
+ * 🔧 세션 데이터 저장 (AsyncStorage)
+ */
+const saveSessionData = async (user: any, session: any): Promise<void> => {
+  try {
+    secureLog('info', '세션 데이터 저장 시작', { userId: user.id });
+    
+    const sessionData = {
+      user: {
+        id: user.id,
+        email: user.email,
+        full_name: user.user_metadata?.full_name,
+        avatar_url: user.user_metadata?.avatar_url,
+      },
+      session: {
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+        expires_at: session.expires_at,
+        expires_in: session.expires_in,
+      },
+      savedAt: new Date().toISOString(),
+    };
+
+    await setItem('google_session', sessionData);
+    secureLog('info', '세션 데이터 저장 완료', { userId: user.id });
+  } catch (error: any) {
+    secureLog('error', '세션 데이터 저장 실패', { error: error.message });
+    // 세션 저장 실패는 로그인 자체를 실패시키지 않음
+  }
+};
+
+/**
+ * 🔧 세션 데이터 조회 (AsyncStorage)
+ */
+export const getStoredSessionData = async (): Promise<any | null> => {
+  try {
+    const sessionData = await getItem('google_session');
+    if (!sessionData) {
+      return null;
+    }
+
+    secureLog('info', '저장된 세션 데이터 발견', { 
+      hasSession: !!sessionData,
+      savedAt: sessionData.savedAt 
+    });
+
+    return sessionData;
+  } catch (error: any) {
+    secureLog('error', '세션 데이터 조회 실패', { error: error.message });
+    return null;
+  }
+};
+
+/**
+ * 🔧 세션 데이터 삭제 (AsyncStorage)
+ */
+export const clearStoredSessionData = async (): Promise<void> => {
+  try {
+    await removeItem('google_session');
+    secureLog('info', '저장된 세션 데이터 삭제 완료');
+  } catch (error: any) {
+    secureLog('error', '세션 데이터 삭제 실패', { error: error.message });
+  }
+};
+
+/**
+ * 🔧 저장된 세션으로 복원 시도
+ */
+export const restoreSessionFromStorage = async (): Promise<{ success: boolean; user?: any; session?: any; message?: string }> => {
+  try {
+    secureLog('info', '저장된 세션 복원 시도');
+    
+    const storedData = await getStoredSessionData();
+    if (!storedData) {
+      return { success: false, message: '저장된 세션 없음' };
+    }
+
+    // 세션 만료 시간 확인
+    const now = Math.floor(Date.now() / 1000);
+    if (storedData.session.expires_at && storedData.session.expires_at < now) {
+      secureLog('warn', '저장된 세션이 만료됨', { 
+        expiresAt: storedData.session.expires_at,
+        now 
+      });
+      await clearStoredSessionData();
+      return { success: false, message: '세션이 만료되었습니다' };
+    }
+
+    // Supabase 세션 복원
+    const { data, error } = await supabase.auth.setSession({
+      access_token: storedData.session.access_token,
+      refresh_token: storedData.session.refresh_token,
+    });
+
+    if (error || !data.user) {
+      secureLog('error', 'Supabase 세션 복원 실패', { error: error?.message });
+      await clearStoredSessionData();
+      return { success: false, message: '세션 복원에 실패했습니다' };
+    }
+
+    secureLog('info', '세션 복원 성공', { userId: data.user.id });
+    return { 
+      success: true, 
+      user: data.user, 
+      session: data.session,
+      message: '세션이 복원되었습니다'
+    };
+  } catch (error: any) {
+    secureLog('error', '세션 복원 중 오류 발생', { error: error.message });
+    await clearStoredSessionData();
+    return { success: false, message: '세션 복원 중 오류가 발생했습니다' };
+  }
 };
 
 /**

@@ -57,10 +57,10 @@ dev-debug.log
 *.sw?
 # OS specific
 
-# Task files
-# tasks.json
-# tasks/ 
-
 # Expo generated native directories
 android/
 ios/
+
+# Task files
+# tasks.json
+# tasks/ 

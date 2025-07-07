@@ -52,13 +52,78 @@ export default function LoginScreen({ navigation }: Props) {
     try {
       const result = await signInWithOAuth('google');
       console.log('✅ Google 로그인 성공:', result);
-      Alert.alert('Google 로그인 성공', '환영합니다!');
+      
+      // 🔧 프로필 생성 여부에 따른 메시지 구분 (타입 안전성 확보)
+      const isNewUser = (result as any)?.isNewUser;
+      const welcomeMessage = isNewUser 
+        ? '회원가입이 완료되었습니다! 환영합니다!' 
+        : '다시 돌아오신 것을 환영합니다!';
+      
+      Alert.alert('Google 로그인 성공', welcomeMessage);
     } catch (error: any) {
       console.error('❌ Google 로그인 실패:', error);
-      Alert.alert('Google 로그인 실패', error.message);
+      
+      // 🔧 개선된 오류 처리 및 사용자 피드백
+      handleGoogleLoginError(error);
     } finally {
       setLoading(false);
     }
+  };
+
+  // 🔧 구글 로그인 오류 전용 처리 함수
+  const handleGoogleLoginError = (error: any): void => {
+    // 사용자 취소는 알림 없이 조용히 처리
+    if (error.code === 'USER_CANCELLED') {
+      console.log('📋 사용자가 Google 로그인을 취소했습니다.');
+      return; // 알림 없이 종료
+    }
+
+    // 프로필 생성 관련 오류
+    if (error.message?.includes('profiles') || error.message?.includes('foreign key')) {
+      Alert.alert(
+        '계정 설정 오류',
+        '계정 생성 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.',
+        [
+          { text: '다시 시도', onPress: () => handleGoogleLogin() },
+          { text: '취소', style: 'cancel' }
+        ]
+      );
+      return;
+    }
+
+    // 네트워크 관련 오류
+    if (error.code === 'NETWORK_ERROR' || error.message?.includes('network') || error.message?.includes('timeout')) {
+      Alert.alert(
+        '연결 오류',
+        '인터넷 연결을 확인한 후 다시 시도해주세요.',
+        [
+          { text: '다시 시도', onPress: () => handleGoogleLogin() },
+          { text: '취소', style: 'cancel' }
+        ]
+      );
+      return;
+    }
+
+    // API 호출 제한 오류 (429)
+    if (error.message?.includes('429') || error.message?.includes('rate limit')) {
+      Alert.alert(
+        '일시적 오류',
+        '서버가 일시적으로 바쁩니다. 몇 분 후 다시 시도해주세요.',
+        [{ text: '확인' }]
+      );
+      return;
+    }
+
+    // 일반 오류 (재시도 옵션 포함)
+    const errorMessage = error.message || 'Google 로그인 중 오류가 발생했습니다.';
+    Alert.alert(
+      'Google 로그인 오류',
+      errorMessage,
+      [
+        { text: '다시 시도', onPress: () => handleGoogleLogin() },
+        { text: '확인', style: 'cancel' }
+      ]
+    );
   };
 
   const handleAppleLoginSuccess = (user: any, session: any): void => {

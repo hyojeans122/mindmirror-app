@@ -360,5 +360,1193 @@
       "updated": "2025-06-27T09:02:46.084Z",
       "description": "Tasks for master context"
     }
+  },
+  "android-build-fixes": {
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Implement Google OAuth Integration",
+        "description": "Set up and configure Google OAuth for user authentication in the React Native app.",
+        "details": "1. Install required packages: @react-native-google-signin/google-signin@^10.0.1 and @react-native-community/google-signin@^5.0.0\n2. Configure Google OAuth in Google Cloud Console\n3. Add OAuth configuration to the app\n4. Implement signIn and signOut functions\n5. Handle OAuth token securely\n6. Implement error handling for OAuth process\n\nCode snippet:\n```typescript\nimport { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';\n\nconst configureGoogleSignIn = async () => {\n  await GoogleSignin.configure({\n    webClientId: 'YOUR_WEB_CLIENT_ID', // obtained from Google Cloud Console\n    offlineAccess: true,\n  });\n};\n\nconst signIn = async () => {\n  try {\n    await GoogleSignin.hasPlayServices();\n    const userInfo = await GoogleSignin.signIn();\n    // Handle successful sign-in\n  } catch (error) {\n    if (error.code === statusCodes.SIGN_IN_CANCELLED) {\n      // Handle sign-in cancellation\n    } else if (error.code === statusCodes.IN_PROGRESS) {\n      // Handle operation already in progress\n    } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {\n      // Handle Play Services not available\n    } else {\n      // Handle other errors\n    }\n  }\n};\n```",
+        "testStrategy": "1. Unit test OAuth configuration\n2. Integration test for successful sign-in and sign-out\n3. Error handling tests for various scenarios (cancellation, network issues, etc.)\n4. UI tests for OAuth flow\n5. Security audit for token handling",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Set up Google Cloud Console project",
+            "description": "Create a new project in Google Cloud Console and configure OAuth 2.0 client ID",
+            "dependencies": [],
+            "details": "1. Go to Google Cloud Console\n2. Create a new project\n3. Enable Google Sign-In API\n4. Configure OAuth consent screen\n5. Create OAuth 2.0 client ID for Android and iOS\n6. Note down the client ID and web client ID",
+            "status": "pending",
+            "testStrategy": "Verify that the project is created and OAuth credentials are generated successfully"
+          },
+          {
+            "id": 2,
+            "title": "Install and configure Google Sign-In packages",
+            "description": "Install required packages and configure initial setup in the React Native app",
+            "dependencies": [
+              1
+            ],
+            "details": "1. Install @react-native-google-signin/google-signin@^10.0.1\n2. Install @react-native-community/google-signin@^5.0.0\n3. Link native dependencies\n4. Configure GoogleSignin with webClientId\n5. Update Info.plist for iOS\n6. Update build.gradle and AndroidManifest.xml for Android",
+            "status": "pending",
+            "testStrategy": "Ensure packages are installed correctly and initial configuration is set up without errors"
+          },
+          {
+            "id": 3,
+            "title": "Implement sign-in functionality",
+            "description": "Create functions to handle Google Sign-In process",
+            "dependencies": [
+              2
+            ],
+            "details": "1. Implement hasPlayServices check\n2. Create signIn function using GoogleSignin.signIn()\n3. Handle successful sign-in and store user information\n4. Implement error handling for various scenarios (e.g., cancelled, in progress, play services not available)\n5. Create a UI component (button) to trigger sign-in",
+            "status": "pending",
+            "testStrategy": "Test sign-in functionality with both successful and error scenarios"
+          },
+          {
+            "id": 4,
+            "title": "Implement sign-out and token refresh",
+            "description": "Create functions to handle sign-out and token refresh processes",
+            "dependencies": [
+              3
+            ],
+            "details": "1. Implement signOut function using GoogleSignin.signOut()\n2. Create a function to check if user is signed in\n3. Implement token refresh functionality\n4. Handle token expiration and silent refresh\n5. Create a UI component (button) to trigger sign-out",
+            "status": "pending",
+            "testStrategy": "Verify sign-out functionality and test token refresh scenarios"
+          },
+          {
+            "id": 5,
+            "title": "Integrate Google Sign-In with app authentication flow",
+            "description": "Connect Google Sign-In with the app's existing authentication system",
+            "dependencies": [
+              3,
+              4
+            ],
+            "details": "1. Create an authentication context or state management\n2. Update app's login screen to include Google Sign-In option\n3. Handle authentication state changes based on Google Sign-In status\n4. Securely store and manage OAuth tokens\n5. Implement protected routes or screens based on authentication status",
+            "status": "pending",
+            "testStrategy": "Test the entire authentication flow, ensuring smooth integration with existing app functionality"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Implement Supabase User Profile Management",
+        "description": "Create and manage user profiles in Supabase after successful Google OAuth authentication.",
+        "details": "1. Install @supabase/supabase-js@^2.26.0\n2. Set up Supabase client\n3. Create a function to insert or update user profile after Google OAuth\n4. Handle profile creation errors\n5. Implement profile retrieval function\n\nCode snippet:\n```typescript\nimport { createClient } from '@supabase/supabase-js';\n\nconst supabase = createClient('YOUR_SUPABASE_URL', 'YOUR_SUPABASE_ANON_KEY');\n\nconst createOrUpdateProfile = async (user) => {\n  const { data, error } = await supabase\n    .from('profiles')\n    .upsert({\n      id: user.id,\n      full_name: user.displayName || '',\n      email: user.email,\n      avatar_url: user.photoURL || '',\n    }, { onConflict: 'id' });\n\n  if (error) throw error;\n  return data;\n};\n\nconst getProfile = async (userId) => {\n  const { data, error } = await supabase\n    .from('profiles')\n    .select('*')\n    .eq('id', userId)\n    .single();\n\n  if (error) throw error;\n  return data;\n};\n```",
+        "testStrategy": "1. Unit tests for profile creation and retrieval functions\n2. Integration tests with Google OAuth flow\n3. Error handling tests for database operations\n4. Performance tests for profile operations\n5. Data consistency checks between OAuth data and Supabase profile",
+        "priority": "high",
+        "dependencies": [
+          1
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Set up Supabase client configuration",
+            "description": "Configure the Supabase client with the correct URL and API key",
+            "dependencies": [],
+            "details": "Update the createClient function call with the actual Supabase URL and anonymous key from the project settings. Ensure these values are stored securely, preferably as environment variables.",
+            "status": "pending",
+            "testStrategy": "Verify the Supabase client is initialized correctly by making a test query to the database."
+          },
+          {
+            "id": 2,
+            "title": "Implement createOrUpdateProfile function",
+            "description": "Create a function to insert or update user profile after Google OAuth authentication",
+            "dependencies": [
+              1
+            ],
+            "details": "Modify the createOrUpdateProfile function to handle all necessary user profile fields. Ensure it properly handles the upsert operation and returns the updated profile data.",
+            "status": "pending",
+            "testStrategy": "Test the function with both new and existing user data to ensure it correctly inserts and updates profiles."
+          },
+          {
+            "id": 3,
+            "title": "Implement getProfile function",
+            "description": "Create a function to retrieve a user's profile by their user ID",
+            "dependencies": [
+              1
+            ],
+            "details": "Refine the getProfile function to efficiently query the 'profiles' table and return a single user profile. Add error handling for cases where the profile doesn't exist.",
+            "status": "pending",
+            "testStrategy": "Test the function with various user IDs, including existing and non-existing profiles."
+          },
+          {
+            "id": 4,
+            "title": "Add error handling and logging",
+            "description": "Implement comprehensive error handling and logging for profile management operations",
+            "dependencies": [
+              2,
+              3
+            ],
+            "details": "Enhance both createOrUpdateProfile and getProfile functions with try-catch blocks. Log errors appropriately and consider implementing custom error types for different scenarios (e.g., NetworkError, DatabaseError).",
+            "status": "pending",
+            "testStrategy": "Simulate various error conditions (e.g., network failure, database constraints) and verify proper error handling and logging."
+          },
+          {
+            "id": 5,
+            "title": "Integrate with Google OAuth flow",
+            "description": "Connect the profile management functions with the Google OAuth authentication process",
+            "dependencies": [
+              2,
+              3,
+              4
+            ],
+            "details": "Modify the existing Google OAuth flow to call createOrUpdateProfile after successful authentication. Ensure the user's Google profile information is correctly mapped to the Supabase profile schema.",
+            "status": "pending",
+            "testStrategy": "Perform end-to-end testing of the OAuth flow, verifying that user profiles are correctly created or updated in Supabase after authentication."
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Implement Robust Error Handling for Authentication",
+        "description": "Enhance error handling for Google OAuth and Supabase operations to improve user experience and app stability.",
+        "details": "1. Create a centralized error handling utility\n2. Implement specific error types for authentication issues\n3. Add error logging mechanism (e.g., Sentry)\n4. Create user-friendly error messages\n5. Implement retry mechanism for transient errors\n\nCode snippet:\n```typescript\nimport * as Sentry from '@sentry/react-native';\n\nenum AuthError {\n  GOOGLE_SIGN_IN_CANCELLED = 'GOOGLE_SIGN_IN_CANCELLED',\n  GOOGLE_SIGN_IN_FAILED = 'GOOGLE_SIGN_IN_FAILED',\n  PROFILE_CREATION_FAILED = 'PROFILE_CREATION_FAILED',\n  // Add more specific error types\n}\n\nconst handleAuthError = (error: AuthError, retryFunction?: () => Promise<void>) => {\n  Sentry.captureException(error);\n  \n  switch(error) {\n    case AuthError.GOOGLE_SIGN_IN_CANCELLED:\n      // Handle cancellation\n      break;\n    case AuthError.PROFILE_CREATION_FAILED:\n      // Attempt retry\n      if (retryFunction) {\n        setTimeout(retryFunction, 1000); // Retry after 1 second\n      }\n      break;\n    // Handle other cases\n  }\n  \n  // Show user-friendly error message\n  showErrorToast(getErrorMessage(error));\n};\n```",
+        "testStrategy": "1. Unit tests for each error type and handling logic\n2. Integration tests simulating various error scenarios\n3. UI tests for error message display\n4. Stress tests to ensure stability under error conditions\n5. Logging and monitoring tests to verify error capture",
+        "priority": "high",
+        "dependencies": [
+          1,
+          2
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Expand and refine AuthError enum",
+            "description": "Add more specific error types to the AuthError enum to cover a wider range of authentication scenarios.",
+            "dependencies": [],
+            "details": "Review all possible authentication error scenarios for Google OAuth and Supabase. Add new enum values for each identified error type. Update existing error handling code to use new enum values.",
+            "status": "pending",
+            "testStrategy": "Create unit tests to ensure all new enum values are correctly implemented and handled."
+          },
+          {
+            "id": 2,
+            "title": "Implement advanced retry mechanism",
+            "description": "Develop a more sophisticated retry mechanism for handling transient errors during authentication.",
+            "dependencies": [
+              1
+            ],
+            "details": "Create a configurable retry mechanism with exponential backoff. Implement retry limits and timeout handling. Integrate the retry mechanism with the existing handleAuthError function.",
+            "status": "pending",
+            "testStrategy": "Develop integration tests simulating various network conditions to verify retry behavior."
+          },
+          {
+            "id": 3,
+            "title": "Enhance error logging with Sentry",
+            "description": "Improve the error logging mechanism using Sentry to capture more detailed information about authentication errors.",
+            "dependencies": [
+              1
+            ],
+            "details": "Configure Sentry to capture user context and device information. Implement custom breadcrumbs for tracking authentication flow. Set up Sentry releases and environment tracking.",
+            "status": "pending",
+            "testStrategy": "Create a test environment for Sentry and verify that all error types are correctly logged with appropriate context."
+          },
+          {
+            "id": 4,
+            "title": "Develop user-friendly error messages",
+            "description": "Create a comprehensive set of user-friendly error messages for all possible authentication error scenarios.",
+            "dependencies": [
+              1
+            ],
+            "details": "Design a message template system for consistency. Create localized error messages for multiple languages. Implement a mechanism to map AuthError enum values to appropriate user-friendly messages.",
+            "status": "pending",
+            "testStrategy": "Conduct user testing to ensure error messages are clear and helpful across different scenarios and languages."
+          },
+          {
+            "id": 5,
+            "title": "Implement graceful degradation for authentication failures",
+            "description": "Develop a strategy for graceful degradation when authentication services are unavailable or experiencing issues.",
+            "dependencies": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "details": "Implement offline authentication capabilities where possible. Create a fallback mechanism for critical app functions when authentication fails. Develop a user notification system for service disruptions.",
+            "status": "pending",
+            "testStrategy": "Simulate various service outage scenarios and verify that the app degrades gracefully while maintaining core functionality where possible."
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Implement Diary Entry Validation",
+        "description": "Create a robust validation mechanism for diary entries before AI analysis and storage.",
+        "details": "1. Define validation rules (e.g., minimum length, required fields)\n2. Implement a validation utility function\n3. Integrate validation into diary creation flow\n4. Add user feedback for validation errors\n5. Ensure validation is consistent across the app\n\nCode snippet:\n```typescript\ninterface DiaryEntry {\n  content: string;\n  date: string;\n  userId: string;\n}\n\nconst validateDiaryEntry = (entry: DiaryEntry): boolean => {\n  if (!entry.content || entry.content.trim().length < 10) {\n    throw new Error('Diary content must be at least 10 characters long.');\n  }\n  if (!entry.date || isNaN(Date.parse(entry.date))) {\n    throw new Error('Invalid date format.');\n  }\n  if (!entry.userId) {\n    throw new Error('User ID is required.');\n  }\n  return true;\n};\n\nconst createDiaryEntry = async (entry: DiaryEntry) => {\n  try {\n    validateDiaryEntry(entry);\n    // Proceed with AI analysis and storage\n  } catch (error) {\n    // Handle validation error\n    showErrorToast(error.message);\n  }\n};\n```",
+        "testStrategy": "1. Unit tests for validation function with various input scenarios\n2. Integration tests in diary creation flow\n3. UI tests for validation error display\n4. Boundary tests for edge cases (e.g., exactly 10 characters)\n5. Localization tests for error messages",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Enhance Validation Rules",
+            "description": "Expand the existing validation rules to cover all necessary aspects of a diary entry.",
+            "dependencies": [],
+            "details": "Add checks for maximum content length, valid user ID format, and future date entries. Consider implementing content sanitization.",
+            "status": "pending",
+            "testStrategy": "Create unit tests for each validation rule, including edge cases."
+          },
+          {
+            "id": 2,
+            "title": "Refactor Validation Utility",
+            "description": "Improve the validateDiaryEntry function to handle all new validation rules.",
+            "dependencies": [
+              1
+            ],
+            "details": "Restructure the function to return an array of validation errors instead of throwing exceptions. Implement separate functions for each validation rule to improve maintainability.",
+            "status": "pending",
+            "testStrategy": "Write unit tests for the refactored utility, ensuring all validation scenarios are covered."
+          },
+          {
+            "id": 3,
+            "title": "Implement Client-Side Validation",
+            "description": "Add real-time validation feedback in the diary entry form.",
+            "dependencies": [
+              2
+            ],
+            "details": "Use the refactored validation utility to provide immediate feedback as the user types. Highlight fields with errors and display specific error messages.",
+            "status": "pending",
+            "testStrategy": "Conduct end-to-end tests simulating user input and verifying correct error display."
+          },
+          {
+            "id": 4,
+            "title": "Update Server-Side Validation",
+            "description": "Integrate the enhanced validation into the server-side diary creation process.",
+            "dependencies": [
+              2
+            ],
+            "details": "Modify the createDiaryEntry function to use the new validation utility. Ensure proper error handling and response to the client.",
+            "status": "pending",
+            "testStrategy": "Create integration tests that cover various scenarios of valid and invalid diary submissions."
+          },
+          {
+            "id": 5,
+            "title": "Implement Validation Consistency Checks",
+            "description": "Ensure validation rules are applied consistently across all parts of the application.",
+            "dependencies": [
+              3,
+              4
+            ],
+            "details": "Review and update all areas where diary entries are created or modified, including bulk imports or API endpoints. Create a validation configuration file to maintain consistency.",
+            "status": "pending",
+            "testStrategy": "Develop a comprehensive test suite that verifies validation consistency across different entry points and use cases."
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Implement Real-time AI Analysis Status Updates",
+        "description": "Develop a mechanism to update and display the AI analysis status in real-time for diary entries.",
+        "details": "1. Set up a WebSocket connection with Supabase for real-time updates\n2. Create a state management solution for AI analysis status (e.g., using Redux)\n3. Implement status update listeners\n4. Update UI components to reflect real-time status\n5. Handle connection errors and reconnection logic\n\nCode snippet:\n```typescript\nimport { createClient } from '@supabase/supabase-js';\nimport { useDispatch } from 'react-redux';\nimport { updateAiStatus } from './redux/actions';\n\nconst supabase = createClient('YOUR_SUPABASE_URL', 'YOUR_SUPABASE_ANON_KEY');\n\nconst useAiStatusListener = (diaryId: string) => {\n  const dispatch = useDispatch();\n\n  useEffect(() => {\n    const subscription = supabase\n      .from(`ai_analysis:diary_id=eq.${diaryId}`)\n      .on('UPDATE', (payload) => {\n        dispatch(updateAiStatus(payload.new));\n      })\n      .subscribe();\n\n    return () => {\n      supabase.removeSubscription(subscription);\n    };\n  }, [diaryId, dispatch]);\n};\n\n// In your component\nconst DiaryEntry = ({ diaryId }) => {\n  useAiStatusListener(diaryId);\n  // Rest of the component logic\n};\n```",
+        "testStrategy": "1. Unit tests for WebSocket connection and event handling\n2. Integration tests for status updates in the UI\n3. Performance tests to ensure real-time updates don't impact app responsiveness\n4. Error handling tests for connection issues\n5. End-to-end tests simulating the entire diary creation and analysis flow",
+        "priority": "high",
+        "dependencies": [
+          4
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Set up WebSocket connection with Supabase",
+            "description": "Establish a real-time WebSocket connection with Supabase for receiving live updates on AI analysis status.",
+            "dependencies": [],
+            "details": "Use the Supabase client to create a WebSocket connection. Configure the connection to listen for changes on the 'ai_analysis' table, filtering by the specific diary entry ID.",
+            "status": "pending",
+            "testStrategy": "Create a test that mocks the Supabase client and verifies that the WebSocket connection is established correctly with the proper configuration."
+          },
+          {
+            "id": 2,
+            "title": "Implement Redux state management for AI status",
+            "description": "Create a Redux store, actions, and reducers to manage the AI analysis status state across the application.",
+            "dependencies": [],
+            "details": "Define a new slice in the Redux store for AI status. Create actions for updating the status and a reducer to handle these actions. Ensure the initial state includes relevant fields such as 'status', 'progress', and 'lastUpdated'.",
+            "status": "pending",
+            "testStrategy": "Write unit tests for the Redux actions and reducers to ensure they correctly update the state based on different action payloads."
+          },
+          {
+            "id": 3,
+            "title": "Develop status update listeners",
+            "description": "Create event listeners that respond to WebSocket updates and dispatch appropriate Redux actions.",
+            "dependencies": [
+              1,
+              2
+            ],
+            "details": "Implement a custom hook (e.g., useAiStatusListener) that subscribes to Supabase real-time updates for a specific diary entry. When updates are received, dispatch the corresponding Redux action to update the state.",
+            "status": "pending",
+            "testStrategy": "Create integration tests that simulate WebSocket messages and verify that the correct Redux actions are dispatched in response."
+          },
+          {
+            "id": 4,
+            "title": "Update UI components for real-time status display",
+            "description": "Modify existing UI components or create new ones to display the real-time AI analysis status.",
+            "dependencies": [
+              2,
+              3
+            ],
+            "details": "Create or update React components to subscribe to the AI status state in the Redux store. Implement useSelector hooks to access the relevant parts of the state. Design UI elements (e.g., progress bars, status messages) to visually represent the current status.",
+            "status": "pending",
+            "testStrategy": "Develop snapshot tests for the UI components and integration tests that simulate state changes to ensure the UI updates correctly."
+          },
+          {
+            "id": 5,
+            "title": "Implement error handling and reconnection logic",
+            "description": "Add robust error handling for WebSocket connection issues and implement automatic reconnection attempts.",
+            "dependencies": [
+              1,
+              3
+            ],
+            "details": "Create a wrapper around the Supabase real-time subscription that catches and logs errors. Implement an exponential backoff strategy for reconnection attempts. Update the Redux store with connection status to reflect issues in the UI.",
+            "status": "pending",
+            "testStrategy": "Write unit tests for the error handling and reconnection logic. Create integration tests that simulate connection drops and verify that the system attempts to reconnect appropriately."
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Implement Automatic Calendar Refresh",
+        "description": "Develop a mechanism to automatically refresh the calendar page when new diary entries are added or updated.",
+        "details": "1. Set up a global state management for diary entries (e.g., using Redux)\n2. Implement a WebSocket listener for diary entry changes\n3. Create an action to update the global state\n4. Modify the calendar component to use the global state\n5. Implement optimistic UI updates for better user experience\n\nCode snippet:\n```typescript\nimport { createClient } from '@supabase/supabase-js';\nimport { useDispatch, useSelector } from 'react-redux';\nimport { updateDiaryEntries } from './redux/actions';\n\nconst supabase = createClient('YOUR_SUPABASE_URL', 'YOUR_SUPABASE_ANON_KEY');\n\nconst useDiaryEntriesListener = () => {\n  const dispatch = useDispatch();\n\n  useEffect(() => {\n    const subscription = supabase\n      .from('diary_entries')\n      .on('INSERT', (payload) => {\n        dispatch(updateDiaryEntries([payload.new]));\n      })\n      .on('UPDATE', (payload) => {\n        dispatch(updateDiaryEntries([payload.new]));\n      })\n      .subscribe();\n\n    return () => {\n      supabase.removeSubscription(subscription);\n    };\n  }, [dispatch]);\n};\n\nconst CalendarPage = () => {\n  useDiaryEntriesListener();\n  const diaryEntries = useSelector(state => state.diaryEntries);\n\n  // Render calendar using diaryEntries\n};\n```",
+        "testStrategy": "1. Unit tests for WebSocket connection and event handling\n2. Integration tests for state updates and UI refresh\n3. Performance tests to ensure smooth updates with large datasets\n4. Concurrency tests for multiple simultaneous updates\n5. UI tests to verify correct rendering of updated entries",
+        "priority": "medium",
+        "dependencies": [
+          5
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Implement WebSocket connection for real-time updates",
+            "description": "Set up a WebSocket connection to listen for changes in diary entries from the Supabase backend.",
+            "dependencies": [],
+            "details": "Use the Supabase client to create a subscription for 'INSERT' and 'UPDATE' events on the 'diary_entries' table. Ensure proper error handling and reconnection logic.",
+            "status": "pending",
+            "testStrategy": "Create unit tests to verify WebSocket connection establishment and event handling."
+          },
+          {
+            "id": 2,
+            "title": "Create Redux actions and reducers for diary entries",
+            "description": "Develop Redux actions and reducers to manage the global state of diary entries.",
+            "dependencies": [],
+            "details": "Define actions for adding, updating, and removing diary entries. Implement corresponding reducers to handle these actions and update the state accordingly.",
+            "status": "pending",
+            "testStrategy": "Write unit tests for actions and reducers to ensure correct state updates."
+          },
+          {
+            "id": 3,
+            "title": "Integrate WebSocket updates with Redux state",
+            "description": "Connect the WebSocket listener to dispatch Redux actions when diary entry changes are received.",
+            "dependencies": [
+              1,
+              2
+            ],
+            "details": "In the useDiaryEntriesListener hook, dispatch the appropriate Redux actions when WebSocket events are received. Ensure that the component using this hook is wrapped with a Redux Provider.",
+            "status": "pending",
+            "testStrategy": "Create integration tests to verify that WebSocket updates correctly modify the Redux state."
+          },
+          {
+            "id": 4,
+            "title": "Update CalendarPage component to use Redux state",
+            "description": "Modify the CalendarPage component to use the Redux state for rendering diary entries.",
+            "dependencies": [
+              2,
+              3
+            ],
+            "details": "Use the useSelector hook to access the diary entries from the Redux store. Implement necessary logic to transform the data for calendar display if needed.",
+            "status": "pending",
+            "testStrategy": "Develop component tests to ensure the CalendarPage correctly renders data from the Redux store."
+          },
+          {
+            "id": 5,
+            "title": "Implement optimistic UI updates for diary entry changes",
+            "description": "Add optimistic UI updates to improve user experience when adding or modifying diary entries.",
+            "dependencies": [
+              4
+            ],
+            "details": "Update the UI immediately when a user adds or modifies a diary entry, before receiving confirmation from the server. Implement error handling to revert changes if the server update fails.",
+            "status": "pending",
+            "testStrategy": "Create end-to-end tests to verify the optimistic UI behavior and error handling scenarios."
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Refactor Navigation Structure",
+        "description": "Reorganize and improve the app's navigation structure to ensure consistency and fix existing navigation issues.",
+        "details": "1. Audit current navigation structure\n2. Design a new, consistent navigation hierarchy\n3. Implement new navigation structure using React Navigation 6.x\n4. Create typed navigation props for type safety\n5. Implement deep linking support\n\nCode snippet:\n```typescript\nimport { NavigationContainer } from '@react-navigation/native';\nimport { createStackNavigator } from '@react-navigation/stack';\n\ntype RootStackParamList = {\n  Home: undefined;\n  DiaryEntry: { id: string };\n  Calendar: undefined;\n  Profile: { userId: string };\n};\n\nconst Stack = createStackNavigator<RootStackParamList>();\n\nconst AppNavigator = () => (\n  <NavigationContainer>\n    <Stack.Navigator>\n      <Stack.Screen name=\"Home\" component={HomeScreen} />\n      <Stack.Screen name=\"DiaryEntry\" component={DiaryEntryScreen} />\n      <Stack.Screen name=\"Calendar\" component={CalendarScreen} />\n      <Stack.Screen name=\"Profile\" component={ProfileScreen} />\n    </Stack.Navigator>\n  </NavigationContainer>\n);\n\n// Usage in a component\nconst HomeScreen = ({ navigation }: StackNavigationProp<RootStackParamList, 'Home'>) => {\n  const navigateToDiaryEntry = (id: string) => {\n    navigation.navigate('DiaryEntry', { id });\n  };\n  // Rest of the component logic\n};\n```",
+        "testStrategy": "1. Unit tests for navigation functions\n2. Integration tests for navigation flow between screens\n3. Type checking tests for navigation props\n4. UI tests for navigation elements (e.g., back buttons, tabs)\n5. Deep linking tests for all routes",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Analyze and document current navigation structure",
+            "description": "Perform a comprehensive audit of the existing navigation structure, identifying inconsistencies and issues.",
+            "dependencies": [],
+            "details": "Review all screens and navigation flows, document the current hierarchy, and list all identified problems and inconsistencies.",
+            "status": "pending",
+            "testStrategy": "Create a checklist of all screens and verify that each one is accounted for in the documentation."
+          },
+          {
+            "id": 2,
+            "title": "Design new navigation hierarchy",
+            "description": "Create a new, consistent navigation hierarchy based on the analysis from subtask 1.",
+            "dependencies": [
+              1
+            ],
+            "details": "Develop a new navigation structure that addresses the identified issues, ensures consistency across the app, and improves user experience.",
+            "status": "pending",
+            "testStrategy": "Conduct user testing with wireframes or prototypes to validate the new navigation structure."
+          },
+          {
+            "id": 3,
+            "title": "Implement new navigation structure",
+            "description": "Implement the new navigation structure using React Navigation 6.x, updating the AppNavigator component.",
+            "dependencies": [
+              2
+            ],
+            "details": "Refactor the existing AppNavigator component to implement the new navigation hierarchy. Update import statements, create new navigator components as needed, and ensure all screens are properly linked.",
+            "status": "pending",
+            "testStrategy": "Write unit tests for the new AppNavigator component and integration tests for navigation flows."
+          },
+          {
+            "id": 4,
+            "title": "Implement typed navigation props",
+            "description": "Create and implement typed navigation props for all screens to ensure type safety throughout the app.",
+            "dependencies": [
+              3
+            ],
+            "details": "Define a comprehensive RootStackParamList type that includes all screens and their respective props. Update all screen components to use the correct navigation prop types.",
+            "status": "pending",
+            "testStrategy": "Use TypeScript compiler to check for type errors and write unit tests to verify correct prop usage in screen components."
+          },
+          {
+            "id": 5,
+            "title": "Add deep linking support",
+            "description": "Implement deep linking functionality to allow direct navigation to specific screens from external sources.",
+            "dependencies": [
+              3,
+              4
+            ],
+            "details": "Configure deep linking in the NavigationContainer, create a linking configuration object, and test deep link handling for all relevant screens.",
+            "status": "pending",
+            "testStrategy": "Write integration tests that simulate deep link activations and verify correct navigation behavior."
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Implement Consistent Home Screen UI",
+        "description": "Redesign and implement a consistent UI for the home screen, ensuring all elements are properly aligned and styled.",
+        "details": "1. Create a design system with consistent colors, typography, and spacing\n2. Implement reusable UI components (e.g., cards, buttons)\n3. Use React Native's StyleSheet for optimized styling\n4. Ensure responsiveness across different screen sizes\n5. Implement dark mode support\n\nCode snippet:\n```typescript\nimport { StyleSheet, View, Text, useColorScheme } from 'react-native';\nimport { Card, Button } from './components';\nimport { Colors, Typography, Spacing } from './styles';\n\nconst HomeScreen = () => {\n  const colorScheme = useColorScheme();\n  const styles = getStyles(colorScheme);\n\n  return (\n    <View style={styles.container}>\n      <Text style={styles.title}>Welcome to MindMirror</Text>\n      <Card style={styles.card}>\n        <Text style={styles.cardText}>Your latest entry</Text>\n        {/* Add more content */}\n      </Card>\n      <Button title=\"New Entry\" onPress={() => {/* Navigate to new entry */}} />\n    </View>\n  );\n};\n\nconst getStyles = (colorScheme: 'light' | 'dark') => StyleSheet.create({\n  container: {\n    flex: 1,\n    backgroundColor: Colors[colorScheme].background,\n    padding: Spacing.medium,\n  },\n  title: {\n    ...Typography.header,\n    color: Colors[colorScheme].text,\n    marginBottom: Spacing.large,\n  },\n  card: {\n    backgroundColor: Colors[colorScheme].card,\n    marginBottom: Spacing.medium,\n  },\n  cardText: {\n    ...Typography.body,\n    color: Colors[colorScheme].text,\n  },\n});\n```",
+        "testStrategy": "1. Unit tests for individual UI components\n2. Snapshot tests for consistent rendering\n3. Visual regression tests to catch unintended UI changes\n4. Accessibility tests (e.g., color contrast, screen reader support)\n5. Cross-device testing for responsiveness",
+        "priority": "medium",
+        "dependencies": [
+          7
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Refine and implement design system",
+            "description": "Enhance the existing design system with consistent colors, typography, and spacing, and implement it across the home screen UI.",
+            "dependencies": [],
+            "details": "Review and update Colors, Typography, and Spacing in ./styles. Ensure all components use these styles consistently.",
+            "status": "pending",
+            "testStrategy": "Create visual regression tests to verify consistent application of styles."
+          },
+          {
+            "id": 2,
+            "title": "Optimize reusable UI components",
+            "description": "Improve and extend the reusable UI components like Card and Button, ensuring they adhere to the refined design system.",
+            "dependencies": [
+              1
+            ],
+            "details": "Refactor ./components/Card.tsx and ./components/Button.tsx to use the updated design system. Add props for customization while maintaining consistency.",
+            "status": "pending",
+            "testStrategy": "Write unit tests for each component, covering all prop variations."
+          },
+          {
+            "id": 3,
+            "title": "Implement responsive layout",
+            "description": "Modify the HomeScreen component to ensure proper responsiveness across different screen sizes.",
+            "dependencies": [
+              1,
+              2
+            ],
+            "details": "Use React Native's Dimensions API and flexbox to create a responsive layout. Implement breakpoints for different screen sizes if necessary.",
+            "status": "pending",
+            "testStrategy": "Test on various device sizes using React Native's testing library and device emulators."
+          },
+          {
+            "id": 4,
+            "title": "Enhance dark mode support",
+            "description": "Improve the existing dark mode implementation to ensure seamless switching and consistent appearance in both modes.",
+            "dependencies": [
+              1,
+              2,
+              3
+            ],
+            "details": "Refine the getStyles function to handle all color scheme variations. Ensure all components respect the current color scheme.",
+            "status": "pending",
+            "testStrategy": "Create automated tests that switch between light and dark modes, verifying correct color application."
+          },
+          {
+            "id": 5,
+            "title": "Optimize performance and accessibility",
+            "description": "Improve the overall performance of the home screen and ensure it meets accessibility standards.",
+            "dependencies": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "details": "Use React Native's Performance API to measure and optimize render times. Implement accessibility labels and ensure proper contrast ratios for all text elements.",
+            "status": "pending",
+            "testStrategy": "Use React Native's Performance API to create performance benchmarks. Run accessibility audits using tools like react-native-accessibility-engine."
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Implement OpenAI API Error Handling and Retry Mechanism",
+        "description": "Enhance the OpenAI API integration with robust error handling and a retry mechanism for transient errors like rate limiting.",
+        "details": "1. Implement exponential backoff retry mechanism\n2. Handle specific OpenAI API errors (e.g., rate limiting, server errors)\n3. Implement request queuing for rate limit management\n4. Add logging for API errors and retries\n5. Create user feedback for API issues\n\nCode snippet:\n```typescript\nimport axios from 'axios';\nimport axiosRetry from 'axios-retry';\n\nconst openaiClient = axios.create({\n  baseURL: 'https://api.openai.com/v1',\n  headers: {\n    'Authorization': `Bearer ${OPENAI_API_KEY}`,\n    'Content-Type': 'application/json',\n  },\n});\n\naxiosRetry(openaiClient, {\n  retries: 3,\n  retryDelay: axiosRetry.exponentialDelay,\n  retryCondition: (error) => {\n    return axiosRetry.isNetworkOrIdempotentRequestError(error) || error.response?.status === 429;\n  },\n});\n\nconst analyzeText = async (text: string) => {\n  try {\n    const response = await openaiClient.post('/engines/davinci-codex/completions', {\n      prompt: text,\n      max_tokens: 100,\n    });\n    return response.data.choices[0].text;\n  } catch (error) {\n    if (error.response?.status === 429) {\n      console.log('Rate limit reached. Retrying...');\n      // Implement custom retry logic if needed\n    }\n    throw error;\n  }\n};\n```",
+        "testStrategy": "1. Unit tests for retry mechanism\n2. Integration tests with mocked API responses\n3. Error handling tests for various API error scenarios\n4. Performance tests under high load\n5. End-to-end tests with actual API calls (using test API key)",
+        "priority": "low",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Implement Exponential Backoff Retry Mechanism",
+            "description": "Enhance the existing axiosRetry configuration to implement a more sophisticated exponential backoff retry mechanism.",
+            "dependencies": [],
+            "details": "Modify the axiosRetry configuration to use a custom retryDelay function that implements exponential backoff with jitter. This will help prevent thundering herd problems when multiple clients are retrying simultaneously.",
+            "status": "pending",
+            "testStrategy": "Create unit tests to verify the backoff timing increases exponentially and includes jitter."
+          },
+          {
+            "id": 2,
+            "title": "Expand Error Handling for Specific OpenAI API Errors",
+            "description": "Implement more granular error handling for various OpenAI API error types beyond rate limiting.",
+            "dependencies": [
+              1
+            ],
+            "details": "Create a custom error handling function that identifies and appropriately responds to different error types such as authentication errors, invalid requests, and server errors. Update the catch block in the analyzeText function to use this new error handler.",
+            "status": "pending",
+            "testStrategy": "Develop integration tests that simulate different API error responses and verify the correct handling of each error type."
+          },
+          {
+            "id": 3,
+            "title": "Implement Request Queuing for Rate Limit Management",
+            "description": "Create a request queue system to manage API calls and prevent rate limit errors.",
+            "dependencies": [
+              1,
+              2
+            ],
+            "details": "Develop a queue system that tracks API usage and delays requests when approaching rate limits. Implement a token bucket algorithm to manage request rates effectively.",
+            "status": "pending",
+            "testStrategy": "Create stress tests that simulate high request volumes and verify that the queuing system prevents rate limit errors while maintaining maximum allowed throughput."
+          },
+          {
+            "id": 4,
+            "title": "Add Comprehensive Logging for API Errors and Retries",
+            "description": "Implement detailed logging for all API interactions, errors, and retry attempts.",
+            "dependencies": [
+              1,
+              2,
+              3
+            ],
+            "details": "Integrate a logging library (e.g., Winston) and add log statements throughout the API interaction process. Log request details, response times, error messages, and retry attempts. Ensure logs are structured for easy analysis.",
+            "status": "pending",
+            "testStrategy": "Verify log output in various scenarios, including successful requests, errors, and retries. Ensure all necessary information is captured for debugging and monitoring purposes."
+          },
+          {
+            "id": 5,
+            "title": "Implement User Feedback Mechanism for API Issues",
+            "description": "Create a system to provide meaningful feedback to users when API issues occur.",
+            "dependencies": [
+              2,
+              4
+            ],
+            "details": "Develop a set of user-friendly error messages for different API issue scenarios. Implement a mechanism to display these messages to the user through the application's UI. For long-running operations, consider implementing a status update system.",
+            "status": "pending",
+            "testStrategy": "Conduct user acceptance testing to ensure error messages are clear and helpful. Test different error scenarios to verify appropriate feedback is provided to the user."
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "title": "Implement Comprehensive Type Checking",
+        "description": "Enhance type safety across the entire application by implementing comprehensive TypeScript type checking.",
+        "details": "1. Define interfaces for all data structures\n2. Implement strict null checks\n3. Use generics for reusable components and functions\n4. Create custom type guards for runtime type checking\n5. Set up ESLint with TypeScript-specific rules\n\nCode snippet:\n```typescript\n// types.ts\nexport interface User {\n  id: string;\n  fullName: string;\n  email: string;\n  avatarUrl?: string;\n}\n\nexport interface DiaryEntry {\n  id: string;\n  userId: string;\n  content: string;\n  date: string;\n  aiAnalysis?: string;\n}\n\n// utils.ts\nexport function isUser(obj: unknown): obj is User {\n  return (\n    typeof obj === 'object' &&\n    obj !== null &&\n    'id' in obj &&\n    'fullName' in obj &&\n    'email' in obj\n  );\n}\n\n// component.tsx\ninterface Props<T> {\n  items: T[];\n  renderItem: (item: T) => React.ReactNode;\n}\n\nfunction List<T>({ items, renderItem }: Props<T>) {\n  return (\n    <>\n      {items.map((item, index) => (\n        <React.Fragment key={index}>{renderItem(item)}</React.Fragment>\n      ))}\n    </>\n  );\n}\n\n// Usage\nconst UserList = ({ users }: { users: User[] }) => (\n  <List items={users} renderItem={(user) => <UserCard user={user} />} />\n);\n```",
+        "testStrategy": "1. Static type checking with TypeScript compiler\n2. Unit tests for type guards and utility functions\n3. Integration tests to ensure type safety across components\n4. Linting tests with ESLint and TypeScript-specific rules\n5. Code review process to enforce type safety practices",
+        "priority": "medium",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Implement Strict Null Checks",
+            "description": "Enable and configure strict null checks in the TypeScript compiler options to catch potential null or undefined errors.",
+            "dependencies": [],
+            "details": "Update tsconfig.json to include 'strictNullChecks': true. Review and fix any resulting errors throughout the codebase.",
+            "status": "pending",
+            "testStrategy": "Create unit tests with null and undefined values to ensure proper handling."
+          },
+          {
+            "id": 2,
+            "title": "Enhance Generic Usage",
+            "description": "Improve the use of generics in reusable components and functions to increase type safety and flexibility.",
+            "dependencies": [
+              1
+            ],
+            "details": "Refactor the List component to use a more specific generic type. Consider adding constraints to the generic type parameter.",
+            "status": "pending",
+            "testStrategy": "Create test cases with different data types to verify generic functionality."
+          },
+          {
+            "id": 3,
+            "title": "Implement Advanced Type Guards",
+            "description": "Create more sophisticated type guards for complex data structures and union types.",
+            "dependencies": [
+              1,
+              2
+            ],
+            "details": "Enhance the isUser type guard to include checks for property types. Implement similar guards for DiaryEntry and other complex types.",
+            "status": "pending",
+            "testStrategy": "Write unit tests for type guards with various input scenarios, including edge cases."
+          },
+          {
+            "id": 4,
+            "title": "Set Up ESLint with TypeScript Rules",
+            "description": "Configure ESLint with TypeScript-specific rules to enforce coding standards and catch type-related issues.",
+            "dependencies": [],
+            "details": "Install @typescript-eslint/parser and @typescript-eslint/eslint-plugin. Configure .eslintrc.js with appropriate TypeScript rules.",
+            "status": "pending",
+            "testStrategy": "Run ESLint on the entire codebase and verify that it catches common TypeScript issues."
+          },
+          {
+            "id": 5,
+            "title": "Implement Branded Types",
+            "description": "Use branded types to create more specific type definitions for primitive values like IDs and dates.",
+            "dependencies": [
+              1,
+              2,
+              3
+            ],
+            "details": "Create branded types for userId and entryId. Update interfaces and functions to use these new types.",
+            "status": "pending",
+            "testStrategy": "Write tests to ensure that branded types cannot be accidentally assigned incompatible values."
+          }
+        ]
+      },
+      {
+        "id": 11,
+        "title": "Implement Secure Token Storage",
+        "description": "Implement a secure mechanism to store and manage authentication tokens and sensitive user data.",
+        "details": "1. Use React Native's SecureStore for token storage\n2. Implement token refresh mechanism\n3. Create a centralized auth state management\n4. Handle token expiration and automatic logout\n5. Implement biometric authentication for added security\n\nCode snippet:\n```typescript\nimport * as SecureStore from 'expo-secure-store';\nimport { createClient } from '@supabase/supabase-js';\n\nconst supabase = createClient('YOUR_SUPABASE_URL', 'YOUR_SUPABASE_ANON_KEY');\n\nconst TOKEN_KEY = 'auth_token';\n\nexport const storeToken = async (token: string) => {\n  await SecureStore.setItemAsync(TOKEN_KEY, token);\n};\n\nexport const getToken = async () => {\n  return await SecureStore.getItemAsync(TOKEN_KEY);\n};\n\nexport const removeToken = async () => {\n  await SecureStore.deleteItemAsync(TOKEN_KEY);\n};\n\nexport const refreshToken = async () => {\n  const { data, error } = await supabase.auth.refreshSession();\n  if (error) throw error;\n  await storeToken(data.session?.access_token || '');\n  return data.session?.access_token;\n};\n\nexport const logout = async () => {\n  await supabase.auth.signOut();\n  await removeToken();\n};\n```",
+        "testStrategy": "1. Unit tests for token storage functions\n2. Integration tests for token refresh mechanism\n3. Security audit of token handling\n4. End-to-end tests for authentication flow\n5. Stress tests for concurrent token operations",
+        "priority": "high",
+        "dependencies": [
+          1,
+          2
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Implement SecureStore Integration",
+            "description": "Set up and integrate React Native's SecureStore for secure token storage",
+            "dependencies": [],
+            "details": "Use expo-secure-store to implement storeToken, getToken, and removeToken functions",
+            "status": "pending",
+            "testStrategy": "Write unit tests for each function to ensure proper storage and retrieval"
+          },
+          {
+            "id": 2,
+            "title": "Develop Token Refresh Mechanism",
+            "description": "Create a robust token refresh mechanism using Supabase",
+            "dependencies": [
+              1
+            ],
+            "details": "Implement refreshToken function using supabase.auth.refreshSession()",
+            "status": "pending",
+            "testStrategy": "Test token refresh with both valid and expired tokens"
+          },
+          {
+            "id": 3,
+            "title": "Create Centralized Auth State Management",
+            "description": "Implement a centralized system to manage authentication state",
+            "dependencies": [
+              1,
+              2
+            ],
+            "details": "Use React Context or Redux to manage global auth state, including isAuthenticated, user info, and token",
+            "status": "pending",
+            "testStrategy": "Write integration tests to verify state changes on login, logout, and token refresh"
+          },
+          {
+            "id": 4,
+            "title": "Handle Token Expiration and Automatic Logout",
+            "description": "Implement logic to handle token expiration and trigger automatic logout",
+            "dependencies": [
+              2,
+              3
+            ],
+            "details": "Create a mechanism to check token expiration before API calls and logout user if token is expired",
+            "status": "pending",
+            "testStrategy": "Simulate token expiration scenarios and test automatic logout functionality"
+          },
+          {
+            "id": 5,
+            "title": "Implement Biometric Authentication",
+            "description": "Add biometric authentication for enhanced security",
+            "dependencies": [
+              1,
+              3
+            ],
+            "details": "Integrate react-native-biometrics library to enable fingerprint or face ID authentication",
+            "status": "pending",
+            "testStrategy": "Test biometric authentication on both iOS and Android devices"
+          }
+        ]
+      },
+      {
+        "id": 12,
+        "title": "Implement Performance Optimization",
+        "description": "Optimize the app's performance by implementing efficient rendering techniques and reducing unnecessary re-renders.",
+        "details": "1. Implement React.memo for pure functional components\n2. Use useCallback and useMemo hooks for expensive computations\n3. Implement virtualized lists for long scrollable content\n4. Optimize images and assets\n5. Implement code splitting and lazy loading\n\nCode snippet:\n```typescript\nimport React, { useCallback, useMemo } from 'react';\nimport { FlatList } from 'react-native';\n\ninterface Item {\n  id: string;\n  title: string;\n}\n\nconst MemoizedItem = React.memo(({ item }: { item: Item }) => (\n  <Text>{item.title}</Text>\n));\n\nconst OptimizedList = ({ items }: { items: Item[] }) => {\n  const renderItem = useCallback(({ item }: { item: Item }) => (\n    <MemoizedItem item={item} />\n  ), []);\n\n  const keyExtractor = useCallback((item: Item) => item.id, []);\n\n  const memoizedItems = useMemo(() => items, [items]);\n\n  return (\n    <FlatList\n      data={memoizedItems}\n      renderItem={renderItem}\n      keyExtractor={keyExtractor}\n      initialNumToRender={10}\n      maxToRenderPerBatch={10}\n      windowSize={5}\n    />\n  );\n};\n\nexport default React.memo(OptimizedList);\n```",
+        "testStrategy": "1. Performance profiling using React DevTools\n2. Render count tests to ensure reduced re-renders\n3. Memory usage tests\n4. Load time measurements for initial render and subsequent updates\n5. Frame rate tests for smooth scrolling and animations",
+        "priority": "medium",
+        "dependencies": [
+          8
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Implement React.memo for all functional components",
+            "description": "Wrap all pure functional components with React.memo to prevent unnecessary re-renders",
+            "dependencies": [],
+            "details": "Identify all functional components in the project that don't rely on complex props or context. Apply React.memo to these components, ensuring that they only re-render when their props change.",
+            "status": "pending",
+            "testStrategy": "Create unit tests to verify that memoized components don't re-render when irrelevant props change"
+          },
+          {
+            "id": 2,
+            "title": "Optimize useCallback and useMemo usage",
+            "description": "Review and optimize the usage of useCallback and useMemo hooks throughout the application",
+            "dependencies": [
+              1
+            ],
+            "details": "Analyze the current implementation of useCallback and useMemo. Ensure they are used correctly for expensive computations and function memoization. Refactor any misused instances and add them where they can provide significant performance benefits.",
+            "status": "pending",
+            "testStrategy": "Implement performance benchmarks to measure the impact of optimized hook usage"
+          },
+          {
+            "id": 3,
+            "title": "Implement virtualization for long lists",
+            "description": "Replace standard list rendering with virtualized lists for improved performance",
+            "dependencies": [
+              2
+            ],
+            "details": "Identify all instances of long, scrollable lists in the application. Replace FlatList components with a virtualized list implementation, such as react-window or react-virtualized. Adjust the OptimizedList component to use virtualization techniques.",
+            "status": "pending",
+            "testStrategy": "Conduct performance tests comparing standard and virtualized list rendering times"
+          },
+          {
+            "id": 4,
+            "title": "Optimize asset loading and caching",
+            "description": "Implement efficient asset loading strategies and caching mechanisms",
+            "dependencies": [],
+            "details": "Review all images and assets used in the app. Implement lazy loading for images not immediately visible. Use appropriate image formats and compression. Implement a caching strategy for frequently used assets to reduce load times and network requests.",
+            "status": "pending",
+            "testStrategy": "Measure load times and network requests before and after optimization"
+          },
+          {
+            "id": 5,
+            "title": "Implement code splitting and lazy loading of components",
+            "description": "Break down the application into smaller chunks and implement lazy loading for route-based code splitting",
+            "dependencies": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "details": "Analyze the application structure and identify logical splitting points. Implement dynamic imports for route-based code splitting. Use React.lazy and Suspense to lazy load components. Ensure that the splitting strategy aligns with the application's navigation flow.",
+            "status": "pending",
+            "testStrategy": "Monitor initial load time and subsequent navigation performance in various network conditions"
+          }
+        ]
+      }
+    ],
+    "metadata": {
+      "created": "2025-07-05T07:41:15.613Z",
+      "updated": "2025-07-05T07:42:51.981Z",
+      "description": "Tasks for android-build-fixes context"
+    }
+  },
+  "android-fixes-mvp": {
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Fix Google Login and Profile Creation",
+        "description": "Resolve the issue where user profiles are not created after Google sign-up, preventing app usage.",
+        "details": "1. Update the Google OAuth flow to ensure proper token handling.\n2. Implement a function to create a Supabase profile immediately after successful Google login.\n3. Use React Native's AsyncStorage to store user session data.\n4. Implement error handling for profile creation failures.\n5. Update navigation to redirect to home screen after successful profile creation.\n\nImplementation guidance:\n- Use @react-native-google-signin/google-signin v9.0.2 for Google authentication.\n- Utilize @supabase/supabase-js v2.24.0 for Supabase interactions.\n- Implement profile creation in a separate function:\n\n```typescript\nasync function createUserProfile(user: User) {\n  const { data, error } = await supabase\n    .from('profiles')\n    .insert([\n      { id: user.id, email: user.email }\n    ]);\n  if (error) throw error;\n  return data;\n}\n```\n\n- Ensure proper error handling and user feedback throughout the process.",
+        "testStrategy": "1. Test Google login with both new and existing accounts.\n2. Verify profile creation in Supabase after successful login.\n3. Check navigation to home screen post-login.\n4. Test error scenarios (e.g., network issues, Supabase errors).\n5. Implement end-to-end test using Detox for the entire login flow.",
+        "priority": "high",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Update Google OAuth Flow",
+            "description": "Modify the Google OAuth flow to ensure proper token handling and retrieval of user information.",
+            "dependencies": [],
+            "details": "Use @react-native-google-signin/google-signin v9.0.2 to implement the updated OAuth flow. Ensure that user tokens and information are correctly retrieved and stored.\n<info added on 2025-07-05T08:58:50.428Z>\nGoogle OAuth error resolution completed:\n\n✅ **Key Fixes:**\n1. **app.config.js**: Fixed issue where iOS client ID was incorrectly used as URL scheme\n2. **simpleGoogleAuth.ts**: Wrote new, simplified and reliable Google OAuth implementation\n3. **auth.ts**: Implemented new OAuth service and resolved all TypeScript errors\n\n✅ **Technical Improvements:**\n- Resolved OAuth 2.0 policy violation by disabling PKCE\n- Ensured compatibility with expo-auth-session 6.2.0 API\n- Added clear debug logging and Korean error messages\n- Implemented stable solution suitable for production\n\n✅ **Testing Requirements:**\n- New development build needed (npx expo run:android)\n- Or use EAS build\n- Testing not possible in existing Expo Go (requires custom URL scheme)\n\n⚠️ **Important Notes:**\n- New build required due to client-side code changes\n- Existing Google Cloud Console settings can be used as is\n</info added on 2025-07-05T08:58:50.428Z>\n<info added on 2025-07-05T13:55:36.194Z>\n🎯 **FINAL SOLUTION: 동작했던 코드로 완전 복원**\n\n**문제 원인:**\n- 리팩토링 시 AuthSession.AuthRequest 방식으로 변경한 것이 문제\n- 실제로 동작했던 방식은 Supabase OAuth + WebBrowser 방식이었음\n\n**완전 해결:**\n✅ reliableGoogleAuth.ts 방식으로 완전 교체\n✅ Expo 프록시 URL 사용 (https://auth.expo.io/@aserf/mindmirror-app)\n✅ WebBrowser.openAuthSessionAsync 사용\n✅ URL 파라미터에서 토큰 추출 후 setSession\n✅ 프로필 생성 로직 유지\n✅ 모든 TypeScript 에러 해결\n\n**핵심 교훈:**\n- 동작하던 코드는 함부로 변경하지 않기\n- OAuth 설정은 매우 민감하므로 신중하게 접근\n- 테스트 환경(Expo Go vs Development Build) 차이 이해 중요\n\n**준비 완료:** Development Build에서 즉시 테스트 가능\n</info added on 2025-07-05T13:55:36.194Z>",
+            "status": "done",
+            "testStrategy": "Test various Google sign-in scenarios, including successful logins and error cases."
+          },
+          {
+            "id": 2,
+            "title": "Implement Supabase Profile Creation",
+            "description": "Create a function to generate a Supabase profile immediately after a successful Google login.",
+            "dependencies": [
+              1
+            ],
+            "details": "Utilize @supabase/supabase-js v2.24.0 to interact with Supabase. Implement the createUserProfile function as provided in the implementation guidance.\n<info added on 2025-07-05T08:09:24.756Z>\nAfter analyzing the current implementation, the following issues need to be addressed:\n\n1. Fix the \"JSON object requested, multiple (or no) rows returned\" error in the profile retrieval logic\n2. Enhance the upsertUserProfile function in googleAuth.ts with:\n   - Robust profile query logic to handle multiple returned rows\n   - Retry mechanism for profile creation failures\n   - Transaction support for safer upsert operations\n   - Comprehensive error handling with detailed logging\n\nImplementation approach:\n- Modify profile queries to use .single() only when appropriate\n- Add explicit error handling for cases where multiple profiles exist\n- Implement exponential backoff retry pattern for creation attempts\n- Add transaction wrapping for the upsert operation\n- Include detailed error logging with contextual information\n</info added on 2025-07-05T08:09:24.756Z>",
+            "status": "done",
+            "testStrategy": "Test profile creation with various user data, including edge cases and error handling."
+          },
+          {
+            "id": 3,
+            "title": "Implement AsyncStorage for Session Data",
+            "description": "Use React Native's AsyncStorage to securely store and manage user session data.",
+            "dependencies": [
+              1,
+              2
+            ],
+            "details": "Implement functions to save, retrieve, and clear user session data using AsyncStorage. Ensure data persistence across app restarts.",
+            "status": "done",
+            "testStrategy": "Test storage and retrieval of session data, including scenarios like app closure and reopening."
+          },
+          {
+            "id": 4,
+            "title": "Implement Error Handling and User Feedback",
+            "description": "Add comprehensive error handling for profile creation failures and provide appropriate user feedback.",
+            "dependencies": [
+              2,
+              3
+            ],
+            "details": "Implement try-catch blocks around critical operations. Display user-friendly error messages for different failure scenarios. Use a toast or alert system for notifications.",
+            "status": "done",
+            "testStrategy": "Test various error scenarios, ensuring appropriate error messages are displayed and the app remains stable."
+          },
+          {
+            "id": 5,
+            "title": "Update Navigation Flow",
+            "description": "Modify the app's navigation to redirect users to the home screen after successful profile creation.",
+            "dependencies": [
+              2,
+              3,
+              4
+            ],
+            "details": "Update the navigation logic to check for successful profile creation before redirecting. Implement a loading state during the profile creation process.\n<info added on 2025-07-05T08:30:22.476Z>\n코드 품질 검토 및 리팩토링 완료:\n\n- 모듈화 구현:\n  • auth/constants.ts: 인증 관련 상수 분리 (AUTH_CONFIG, AUTH_ERRORS)\n  • auth/utils.ts: 유틸리티 함수 분리 (secureLog, validateEmail)\n  • auth/types.ts: TypeScript 타입 정의\n  • auth/oauth.ts: OAuth 서비스 클래스 구조\n\n- 코드 품질 개선:\n  • 단일 책임 원칙 적용\n  • 재사용 가능한 함수 구조 설계\n  • TypeScript 타입 안전성 강화\n  • 에러 처리 표준화\n  • 네트워크 오류 시 재시도 로직 구현\n\n- Production 준비:\n  • TypeScript 오류 해결\n  • 보안 로깅 시스템 구축\n  • 한글 오류 메시지 구현\n  • 하드코딩된 값 상수화\n\n네비게이션 로직 및 로딩 상태 구현과 함께 코드베이스가 확장 가능하고 유지보수하기 좋은 구조로 개선됨.\n</info added on 2025-07-05T08:30:22.476Z>",
+            "status": "done",
+            "testStrategy": "Test the entire flow from Google sign-in to reaching the home screen, including scenarios where profile creation fails."
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Implement User Validation for Diary Entries",
+        "description": "Add validation to ensure only authenticated users with valid profiles can create and save diary entries, resolving the foreign key constraint violation.",
+        "details": "1. Create a middleware function to check user authentication and profile existence.\n2. Implement client-side checks before allowing diary creation.\n3. Add server-side validation in Supabase functions.\n4. Update the diary creation process to include user ID from the profile.\n5. Implement proper error handling and user feedback.\n\nImplementation guidance:\n- Use React Navigation v6.x for handling protected routes.\n- Implement a custom hook for user validation:\n\n```typescript\nconst useUserValidation = () => {\n  const [isValid, setIsValid] = useState(false);\n  const { user } = useUser(); // Custom hook for user state\n\n  useEffect(() => {\n    const validateUser = async () => {\n      if (user) {\n        const { data, error } = await supabase\n          .from('profiles')\n          .select()\n          .eq('id', user.id)\n          .single();\n        setIsValid(!!data && !error);\n      }\n    };\n    validateUser();\n  }, [user]);\n\n  return isValid;\n};\n```\n\n- Use this hook in the diary creation component to disable the save button if the user is not valid.",
+        "testStrategy": "1. Test diary creation with both authenticated and unauthenticated users.\n2. Verify that users without profiles cannot create diaries.\n3. Test error handling for various scenarios (e.g., network issues, database errors).\n4. Implement unit tests for the validation functions.\n5. Create integration tests for the diary creation process.",
+        "priority": "high",
+        "dependencies": [
+          1
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Implement custom useUserValidation hook",
+            "description": "Create a custom React hook to validate user authentication and profile existence",
+            "dependencies": [],
+            "details": "Implement the useUserValidation hook as provided in the implementation guidance. This hook should check if the user is authenticated and has a valid profile in the Supabase 'profiles' table.",
+            "status": "in-progress",
+            "testStrategy": "Write unit tests for the hook using React Testing Library to ensure it correctly validates users and handles different scenarios (authenticated, unauthenticated, valid profile, invalid profile)."
+          },
+          {
+            "id": 2,
+            "title": "Create middleware for user authentication check",
+            "description": "Develop a middleware function to verify user authentication before allowing access to protected routes",
+            "dependencies": [
+              1
+            ],
+            "details": "Use React Navigation v6.x to implement a middleware function that checks user authentication status. This function should use the useUserValidation hook to determine if the user is authenticated and has a valid profile.",
+            "status": "pending",
+            "testStrategy": "Create integration tests to verify that the middleware correctly redirects unauthenticated users and allows authenticated users with valid profiles to access protected routes."
+          },
+          {
+            "id": 3,
+            "title": "Implement client-side validation for diary creation",
+            "description": "Add client-side checks to ensure only authenticated users with valid profiles can initiate diary entry creation",
+            "dependencies": [
+              1,
+              2
+            ],
+            "details": "In the diary creation component, use the useUserValidation hook to disable the save button if the user is not valid. Implement appropriate UI feedback to inform users about their authentication status.",
+            "status": "pending",
+            "testStrategy": "Develop UI tests using a tool like Cypress to ensure the save button is correctly enabled/disabled based on user validation status and that appropriate feedback is displayed to the user."
+          },
+          {
+            "id": 4,
+            "title": "Add server-side validation in Supabase functions",
+            "description": "Implement server-side checks in Supabase functions to validate user authentication and profile existence before allowing diary entry creation",
+            "dependencies": [],
+            "details": "Create a Supabase function that verifies the user's authentication token and checks for the existence of a valid profile before allowing the creation of a diary entry. This function should return appropriate error messages if validation fails.",
+            "status": "pending",
+            "testStrategy": "Write unit tests for the Supabase function to ensure it correctly validates users and handles different scenarios. Use Supabase's testing framework or create mock requests to test the function's behavior."
+          },
+          {
+            "id": 5,
+            "title": "Update diary creation process and implement error handling",
+            "description": "Modify the diary creation process to include user ID from the profile and implement comprehensive error handling with user feedback",
+            "dependencies": [
+              3,
+              4
+            ],
+            "details": "Update the diary creation API call to include the user ID from the authenticated user's profile. Implement try-catch blocks or appropriate error handling mechanisms to catch and process any errors returned from the server. Display user-friendly error messages or success notifications based on the API response.",
+            "status": "pending",
+            "testStrategy": "Conduct end-to-end tests that cover the entire diary creation process, including successful creation scenarios and various error scenarios. Verify that appropriate feedback is provided to the user in each case."
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Fix Navigation Crash Issues",
+        "description": "Resolve the app crash caused by missing 'HomeMain' screen and ensure smooth navigation between diary creation, analysis, and listing screens.",
+        "details": "1. Review and update the navigation structure in the app.\n2. Ensure all screen components are properly imported and registered.\n3. Implement error boundaries to prevent crashes from navigation errors.\n4. Update the navigation flow to match the intended user journey.\n5. Implement proper type checking for navigation params.\n\nImplementation guidance:\n- Use React Navigation v6.x for consistent navigation handling.\n- Implement a centralized navigation structure:\n\n```typescript\nimport { NavigationContainer } from '@react-navigation/native';\nimport { createStackNavigator } from '@react-navigation/stack';\n\nconst Stack = createStackNavigator();\n\nfunction AppNavigator() {\n  return (\n    <NavigationContainer>\n      <Stack.Navigator>\n        <Stack.Screen name=\"Home\" component={HomeScreen} />\n        <Stack.Screen name=\"DiaryCreate\" component={DiaryCreateScreen} />\n        <Stack.Screen name=\"DiaryAnalysis\" component={DiaryAnalysisScreen} />\n        <Stack.Screen name=\"DiaryList\" component={DiaryListScreen} />\n      </Stack.Navigator>\n    </NavigationContainer>\n  );\n}\n```\n\n- Implement type-safe navigation using TypeScript:\n\n```typescript\ntype RootStackParamList = {\n  Home: undefined;\n  DiaryCreate: undefined;\n  DiaryAnalysis: { diaryId: string };\n  DiaryList: undefined;\n};\n\ndeclare global {\n  namespace ReactNavigation {\n    interface RootParamList extends RootStackParamList {}\n  }\n}\n```",
+        "testStrategy": "1. Implement end-to-end tests for the main navigation flows using Detox.\n2. Test navigation between all screens in the app.\n3. Verify that the app doesn't crash when navigating between screens.\n4. Test error scenarios (e.g., invalid route names, missing params).\n5. Implement unit tests for navigation-related utility functions.",
+        "priority": "high",
+        "dependencies": [
+          1,
+          2
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Implement Centralized Navigation Structure",
+            "description": "Create a centralized navigation structure using React Navigation v6.x with proper screen registration.",
+            "dependencies": [],
+            "details": "Use NavigationContainer and createStackNavigator to set up the main navigation structure. Register all screens (Home, DiaryCreate, DiaryAnalysis, DiaryList) in the Stack.Navigator.",
+            "status": "pending",
+            "testStrategy": "Verify that all screens are properly registered and can be navigated to without crashes."
+          },
+          {
+            "id": 2,
+            "title": "Implement Type-Safe Navigation",
+            "description": "Set up TypeScript types for navigation to ensure type safety across the app.",
+            "dependencies": [
+              1
+            ],
+            "details": "Create a RootStackParamList type with proper typing for each screen's parameters. Extend the global ReactNavigation namespace to include the custom types.",
+            "status": "pending",
+            "testStrategy": "Use TypeScript compiler to check for any type errors in navigation usage throughout the app."
+          },
+          {
+            "id": 3,
+            "title": "Update Screen Imports and Component Registration",
+            "description": "Ensure all screen components are properly imported and registered in the navigation structure.",
+            "dependencies": [
+              1,
+              2
+            ],
+            "details": "Review and update imports for HomeScreen, DiaryCreateScreen, DiaryAnalysisScreen, and DiaryListScreen. Verify that each component is correctly defined and exported.",
+            "status": "pending",
+            "testStrategy": "Run the app and navigate to each screen, ensuring no import or component-related errors occur."
+          },
+          {
+            "id": 4,
+            "title": "Implement Error Boundaries for Navigation",
+            "description": "Add error boundaries to catch and handle navigation-related errors gracefully.",
+            "dependencies": [
+              1,
+              2,
+              3
+            ],
+            "details": "Create a custom ErrorBoundary component and wrap it around the main navigation structure. Implement error logging and user-friendly error messages for navigation failures.",
+            "status": "pending",
+            "testStrategy": "Simulate navigation errors and verify that the error boundary catches them without crashing the app."
+          },
+          {
+            "id": 5,
+            "title": "Update Navigation Flow and Param Handling",
+            "description": "Refine the navigation flow between screens and implement proper parameter handling.",
+            "dependencies": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "details": "Update navigation logic in each screen to ensure smooth transitions. Implement proper parameter passing and type checking when navigating between screens, especially for the DiaryAnalysis screen which requires a diaryId.",
+            "status": "pending",
+            "testStrategy": "Create a test suite that navigates through the entire app flow, verifying correct parameter passing and screen rendering."
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Implement Diary Content Validation",
+        "description": "Add validation to ensure that diary entries meet a minimum character count before allowing AI analysis.",
+        "details": "1. Implement a function to check the diary content length.\n2. Update the UI to disable the analysis button for short entries.\n3. Add client-side validation before sending content for AI analysis.\n4. Implement user feedback for entries that are too short.\n5. Consider implementing a character counter in the diary entry UI.\n\nImplementation guidance:\n- Use React Native's built-in components for UI updates.\n- Implement a custom hook for content validation:\n\n```typescript\nconst useContentValidation = (content: string, minLength: number = 50) => {\n  const [isValid, setIsValid] = useState(false);\n  const [charCount, setCharCount] = useState(0);\n\n  useEffect(() => {\n    const trimmedContent = content.trim();\n    setCharCount(trimmedContent.length);\n    setIsValid(trimmedContent.length >= minLength);\n  }, [content, minLength]);\n\n  return { isValid, charCount };\n};\n```\n\n- Use this hook in the diary entry component to manage the analysis button state:\n\n```typescript\nconst DiaryEntryComponent = () => {\n  const [content, setContent] = useState('');\n  const { isValid, charCount } = useContentValidation(content);\n\n  return (\n    <>\n      <TextInput\n        value={content}\n        onChangeText={setContent}\n        multiline\n      />\n      <Text>{charCount} characters</Text>\n      <Button\n        title=\"Analyze\"\n        onPress={handleAnalysis}\n        disabled={!isValid}\n      />\n    </>\n  );\n};\n```",
+        "testStrategy": "1. Test diary content validation with various input lengths.\n2. Verify that the analysis button is disabled for short entries.\n3. Test the character counter functionality.\n4. Implement unit tests for the content validation hook.\n5. Create UI tests to ensure proper feedback for invalid entries.",
+        "priority": "medium",
+        "dependencies": [
+          2,
+          3
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Implement useContentValidation hook",
+            "description": "Create a custom hook to validate diary content length and provide character count",
+            "dependencies": [],
+            "details": "Implement the useContentValidation hook as provided in the implementation guidance. Ensure it correctly calculates character count and validity based on a minimum length.",
+            "status": "pending",
+            "testStrategy": "Write unit tests to verify the hook's behavior with various input lengths and minimum character requirements"
+          },
+          {
+            "id": 2,
+            "title": "Update DiaryEntryComponent with validation",
+            "description": "Modify the DiaryEntryComponent to use the useContentValidation hook and display character count",
+            "dependencies": [
+              1
+            ],
+            "details": "Integrate the useContentValidation hook into the DiaryEntryComponent. Add a character count display and update the Analyze button's disabled state based on content validity.",
+            "status": "pending",
+            "testStrategy": "Create component tests to ensure proper rendering and behavior of the character count and button state"
+          },
+          {
+            "id": 3,
+            "title": "Implement client-side validation for AI analysis",
+            "description": "Add a validation check before sending content for AI analysis",
+            "dependencies": [
+              2
+            ],
+            "details": "Create a function to validate content length before initiating the AI analysis process. This function should use the isValid state from the useContentValidation hook.",
+            "status": "pending",
+            "testStrategy": "Write unit tests for the validation function and integration tests for the analysis process"
+          },
+          {
+            "id": 4,
+            "title": "Add user feedback for short entries",
+            "description": "Implement a mechanism to provide feedback when entries are too short for analysis",
+            "dependencies": [
+              2
+            ],
+            "details": "Create a component or use a toast notification to display a message when users attempt to analyze entries that are too short. Use the isValid state to determine when to show this feedback.",
+            "status": "pending",
+            "testStrategy": "Develop UI tests to verify the appearance and disappearance of feedback messages based on entry length"
+          },
+          {
+            "id": 5,
+            "title": "Optimize UI for content validation feedback",
+            "description": "Enhance the user interface to provide real-time feedback on content length and validity",
+            "dependencies": [
+              2,
+              4
+            ],
+            "details": "Update the DiaryEntryComponent to include visual cues for content length, such as changing the color of the character count text or adding a progress bar. Ensure these updates are consistent with the app's design system.",
+            "status": "pending",
+            "testStrategy": "Conduct usability tests to ensure the enhanced UI effectively communicates content validity to users"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Implement Real-time AI Analysis Status Updates",
+        "description": "Update the diary list to reflect real-time status changes of AI analysis without requiring manual refresh.",
+        "details": "1. Implement a real-time subscription to Supabase for diary status updates.\n2. Update the diary list component to reflect changes in real-time.\n3. Implement optimistic UI updates for better user experience.\n4. Handle potential sync issues between local and server state.\n5. Implement proper error handling for subscription failures.\n\nImplementation guidance:\n- Use Supabase real-time subscriptions for live updates.\n- Implement a custom hook for real-time diary updates:\n\n```typescript\nconst useRealtimeDiaries = () => {\n  const [diaries, setDiaries] = useState([]);\n\n  useEffect(() => {\n    const subscription = supabase\n      .from('diaries')\n      .on('*', payload => {\n        setDiaries(currentDiaries => {\n          const index = currentDiaries.findIndex(d => d.id === payload.new.id);\n          if (index !== -1) {\n            return [\n              ...currentDiaries.slice(0, index),\n              { ...currentDiaries[index], ...payload.new },\n              ...currentDiaries.slice(index + 1)\n            ];\n          }\n          return [...currentDiaries, payload.new];\n        });\n      })\n      .subscribe();\n\n    return () => {\n      supabase.removeSubscription(subscription);\n    };\n  }, []);\n\n  return diaries;\n};\n```\n\n- Use this hook in the diary list component to display real-time updates:\n\n```typescript\nconst DiaryListComponent = () => {\n  const diaries = useRealtimeDiaries();\n\n  return (\n    <FlatList\n      data={diaries}\n      renderItem={({ item }) => <DiaryListItem diary={item} />}\n      keyExtractor={item => item.id}\n    />\n  );\n};\n```",
+        "testStrategy": "1. Test real-time updates by simulating diary status changes.\n2. Verify that the diary list updates without manual refresh.\n3. Test scenarios with multiple simultaneous updates.\n4. Implement unit tests for the real-time subscription logic.\n5. Create integration tests to ensure proper syncing between local and server state.",
+        "priority": "medium",
+        "dependencies": [
+          2,
+          3,
+          4
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Implement Supabase real-time subscription",
+            "description": "Set up a Supabase real-time subscription to listen for changes in the diaries table.",
+            "dependencies": [],
+            "details": "Use the Supabase client to create a subscription to the 'diaries' table. Handle all types of changes (INSERT, UPDATE, DELETE) in the subscription callback.",
+            "status": "pending",
+            "testStrategy": "Create a mock Supabase client and test that the subscription is set up correctly and handles all types of changes."
+          },
+          {
+            "id": 2,
+            "title": "Create custom hook for real-time diary updates",
+            "description": "Develop a custom React hook that manages the state of diaries and updates it based on real-time changes.",
+            "dependencies": [
+              1
+            ],
+            "details": "Implement the useRealtimeDiaries hook as described in the implementation guidance. Ensure it properly updates the state for new entries, updates, and deletions.",
+            "status": "pending",
+            "testStrategy": "Write unit tests for the hook using React Testing Library, mocking the Supabase subscription and testing different scenarios of data changes."
+          },
+          {
+            "id": 3,
+            "title": "Update DiaryListComponent to use real-time hook",
+            "description": "Modify the DiaryListComponent to use the new useRealtimeDiaries hook for displaying the list of diaries.",
+            "dependencies": [
+              2
+            ],
+            "details": "Replace the existing data source in DiaryListComponent with the useRealtimeDiaries hook. Ensure the FlatList properly re-renders when the diary data changes.",
+            "status": "pending",
+            "testStrategy": "Create integration tests that simulate real-time updates and verify that the DiaryListComponent reflects these changes correctly."
+          },
+          {
+            "id": 4,
+            "title": "Implement optimistic UI updates",
+            "description": "Add optimistic UI updates to improve user experience when creating or modifying diary entries.",
+            "dependencies": [
+              3
+            ],
+            "details": "When a user creates or modifies a diary entry, update the local state immediately before the server confirms the change. Reconcile the local state with the server state when the real-time update is received.",
+            "status": "pending",
+            "testStrategy": "Test scenarios where local updates are made and then either confirmed or contradicted by server updates, ensuring the UI remains consistent."
+          },
+          {
+            "id": 5,
+            "title": "Add error handling and connection management",
+            "description": "Implement robust error handling for subscription failures and manage reconnection attempts.",
+            "dependencies": [
+              1,
+              2
+            ],
+            "details": "Add try-catch blocks around subscription setup. Implement a reconnection mechanism that attempts to reestablish the subscription if it fails. Display appropriate error messages to the user when real-time updates are unavailable.",
+            "status": "pending",
+            "testStrategy": "Simulate network failures and subscription errors, testing that the application gracefully handles these scenarios and attempts to reconnect."
+          }
+        ]
+      }
+    ],
+    "metadata": {
+      "created": "2025-07-05T07:59:06.657Z",
+      "updated": "2025-07-07T16:10:31.506Z",
+      "description": "Tasks for android-fixes-mvp context"
+    }
   }
 }

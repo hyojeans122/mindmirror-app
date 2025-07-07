@@ -27,10 +27,6 @@ export default {
           {
             CFBundleURLName: "mindmirror-auth",
             CFBundleURLSchemes: ["mindmirror"]
-          },
-          {
-            CFBundleURLName: "google-auth",
-            CFBundleURLSchemes: [process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || "your-ios-client-id"]
           }
         ],
         NSAppTransportSecurity: {
