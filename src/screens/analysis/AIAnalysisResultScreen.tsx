@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { RouteProp } from '@react-navigation/native';
+import { RouteProp, CommonActions } from '@react-navigation/native';
 import { HomeStackParamList } from '../../types/navigation';
 
 type AIAnalysisScreenNavigationProp = StackNavigationProp<HomeStackParamList, 'AIAnalysisResult'>;
@@ -43,8 +43,21 @@ export default function AIAnalysisResultScreen({ navigation, route }: Props) {
 
   // 🔧 AI 분석 완료 후 홈 화면으로 이동 (올바른 네비게이션)
   const handleComplete = () => {
-    // Home 탭으로 이동 (TabNavigator의 Home 탭)
-    navigation.navigate('Home' as never);
+    // 🚀 수정: CommonActions로 확실한 홈 탭 이동
+    console.log('일기 목록(홈)으로 이동 시도');
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [
+          {
+            name: 'Home',
+            state: {
+              routes: [{ name: 'HomeMain' }],
+            },
+          },
+        ],
+      })
+    );
   };
 
   if (!analysisResult) {

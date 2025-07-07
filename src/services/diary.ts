@@ -34,25 +34,70 @@ const diaryLog = (level: 'info' | 'error' | 'warn', message: string, data?: any)
 };
 
 /**
+ * 사용자 인증 및 프로필 검증을 수행합니다
+ * Foreign key constraint 오류 방지를 위한 공통 검증 함수
+ */
+const validateUserWithProfile = async () => {
+  // 사용자 인증 확인
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+  if (authError) {
+    diaryLog('error', '사용자 인증 에러', authError);
+    throw new Error(`인증 실패: ${authError.message}`);
+  }
+
+  if (!user) {
+    diaryLog('error', '사용자가 null');
+    throw new Error('사용자 인증이 필요합니다.');
+  }
+
+  // 프로필 존재 여부 검증
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('id, email, full_name')
+    .eq('id', user.id)
+    .single();
+
+  if (profileError) {
+    diaryLog('error', '프로필 조회 오류', {
+      code: profileError.code,
+      message: profileError.message,
+      details: profileError.details
+    });
+    
+    // PGRST116: 결과가 없음 (프로필이 존재하지 않음)
+    if (profileError.code === 'PGRST116') {
+      throw new Error('프로필을 찾을 수 없습니다. 프로필 설정을 완료해주세요.');
+    }
+    
+    throw new Error(`프로필 확인 실패: ${profileError.message}`);
+  }
+
+  if (!profile) {
+    diaryLog('error', '프로필이 존재하지 않음', { userId: user.id });
+    throw new Error('프로필을 찾을 수 없습니다. 프로필 설정을 완료해주세요.');
+  }
+
+  diaryLog('info', '사용자 및 프로필 검증 완료', { 
+    userId: user.id,
+    email: user.email,
+    profileId: profile.id,
+    profileEmail: profile.email,
+    fullName: profile.full_name 
+  });
+
+  return { user, profile };
+};
+
+/**
  * 새로운 일기를 생성합니다
  */
 export const createDiary = async (diaryData: CreateDiaryData): Promise<DiaryRow> => {
   try {
-    diaryLog('info', '일기 생성 시작 - 사용자 확인');
+    diaryLog('info', '일기 생성 시작 - 사용자 및 프로필 검증');
     
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError) {
-      diaryLog('error', '사용자 인증 에러', authError);
-      throw new Error(`인증 실패: ${authError.message}`);
-    }
-
-    if (!user) {
-      diaryLog('error', '사용자가 null');
-      throw new Error('사용자 인증이 필요합니다.');
-    }
-
-    diaryLog('info', '사용자 확인 완료', { userId: user.id, email: user.email });
+    // 🚨 사용자 인증 및 프로필 검증 - Foreign key constraint 방지
+    const { user, profile } = await validateUserWithProfile();
 
     if (!diaryData.title || !diaryData.content) {
       diaryLog('error', '필수 데이터 누락', diaryData);

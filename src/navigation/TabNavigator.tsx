@@ -8,12 +8,12 @@ import { Platform } from 'react-native';
 // 화면 컴포넌트들
 import HomeScreen from '../screens/diary/HomeScreen';
 import CalendarScreen from '../screens/diary/CalendarScreen';
-import DiaryScreen from '../screens/diary/DiaryWriteScreen.js';
+import DiaryScreen from '../screens/diary/DiaryWriteScreen';
 import DiaryDetailScreen from '../screens/diary/DiaryDetailScreen';
 import AIAnalysisResultScreen from '../screens/analysis/AIAnalysisResultScreen';
-import AnalyticsScreen from '../screens/dashboard/AnalyticsScreen.js';
+import AnalyticsScreen from '../screens/dashboard/AnalyticsScreen';
 import DashboardScreen from '../screens/dashboard/DashboardScreen';
-import SettingsScreen from '../screens/settings/SettingsScreen.js';
+import SettingsScreen from '../screens/settings/SettingsScreen';
 import DebugScreen from '../screens/auth/DebugScreen';
 
 const Tab = createBottomTabNavigator();
